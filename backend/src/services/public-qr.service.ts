@@ -20,6 +20,7 @@ export async function getPublicProfile(token: string): Promise<PublicProfile> {
   const row = await requireDisplayableProfile(token);
   // Explicit whitelist: each public field is copied by name.
   return {
+    ...(row.publicConditionId ? { publicConditionId: row.publicConditionId } : {}),
     fullName: row.fullName,
     dateOfBirth: row.dateOfBirth,
     age: calculateAge(row.dateOfBirth),

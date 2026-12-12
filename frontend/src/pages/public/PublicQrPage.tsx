@@ -21,10 +21,7 @@ import { Button } from '../../components/ui/Button';
 import { Logo } from '../../components/ui/Logo';
 import { EmergencyLocationAction } from '../../features/emergency/EmergencyLocationAction';
 import { getMedicalIcon } from '../../features/medical-content/icon-map';
-import {
-  getMedicalCondition,
-  getUserCondition,
-} from '../../features/medical-content/medical-content.storage';
+import { useMedicalConditions } from '../../features/medical-content/medical-content.storage';
 import {
   BLOOD_GROUP_LABELS,
   formatDate,
@@ -76,12 +73,8 @@ export function PublicQrPage() {
 }
 
 function ProfileCard({ profile }: { profile: PublicProfile }) {
-  const condId =
-    getUserCondition(profile.familyPhone) ||
-    getUserCondition(profile.fullName) ||
-    getUserCondition('current_user') ||
-    'trauma';
-  const condition = getMedicalCondition(condId);
+  const { conditions } = useMedicalConditions();
+  const condition = conditions.find((item) => item.id === profile.publicConditionId);
   const ConditionIcon = condition ? getMedicalIcon(condition.icon) : User;
 
   const rows: { label: string; value: ReactNode; Icon: typeof User }[] = [
@@ -144,6 +137,7 @@ function ProfileCard({ profile }: { profile: PublicProfile }) {
           <EmergencyLocationAction
             fullName={profile.fullName}
             familyPhone={profile.familyPhone}
+            publicConditionId={profile.publicConditionId}
             mode="public"
           />
         </div>

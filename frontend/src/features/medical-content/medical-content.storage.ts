@@ -5,7 +5,6 @@ import type { DisclaimerData, FirstAidTopic, MedicalCondition } from './medical-
 export const STORAGE_KEY_DISCLAIMER = 'qrc_medical_disclaimer';
 export const STORAGE_KEY_FIRST_AID = 'qrc_first_aid_topics';
 export const STORAGE_KEY_CONDITIONS = 'qrc_medical_conditions';
-export const STORAGE_KEY_USER_CONDITIONS = 'qrc_user_conditions';
 export const EVENT_MEDICAL_CONTENT_CHANGED = 'qrc_medical_content_changed';
 
 export const DEFAULT_DISCLAIMER_DATA: DisclaimerData = {
@@ -776,42 +775,6 @@ export function resetFirstAidTopics(conditionId?: string): FirstAidTopic[] {
   return DEFAULT_FIRST_AID_TOPICS;
 }
 
-// ---------------------------------------------------------
-// User Condition Mapping
-// ---------------------------------------------------------
-
-export function getUserCondition(userKey?: string): string | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY_USER_CONDITIONS);
-    if (!raw) return null;
-    const mapping = JSON.parse(raw) as Record<string, string>;
-    if (userKey && mapping[userKey]) {
-      return mapping[userKey];
-    }
-    // Return default active condition if userKey is not specified
-    return mapping['current_user'] || null;
-  } catch {
-    return null;
-  }
-}
-
-export function setUserCondition(userKey: string, conditionId: string | null): void {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY_USER_CONDITIONS);
-    const mapping = raw ? (JSON.parse(raw) as Record<string, string>) : {};
-    if (conditionId) {
-      mapping[userKey] = conditionId;
-    } else {
-      delete mapping[userKey];
-    }
-    localStorage.setItem(STORAGE_KEY_USER_CONDITIONS, JSON.stringify(mapping));
-    emitMedicalContentChange();
-    void updateMedicalContent({ userConditions: mapping }).catch(() => {});
-  } catch {
-    // ignore
-  }
-}
-
 let syncPromise: Promise<void> | null = null;
 
 export function initMedicalContentSync(): Promise<void> {
@@ -821,47 +784,13 @@ export function initMedicalContentSync(): Promise<void> {
   syncPromise = fetchMedicalContent()
     .then((payload) => {
       let changed = false;
-      const localConditionsRaw = localStorage.getItem(STORAGE_KEY_CONDITIONS);
-      if (
-        payload.conditions &&
-        Array.isArray(payload.conditions) &&
-        payload.conditions.length > 0
-      ) {
+      if (Array.isArray(payload.conditions)) {
         localStorage.setItem(STORAGE_KEY_CONDITIONS, JSON.stringify(payload.conditions));
         changed = true;
-      } else if (localConditionsRaw) {
-        try {
-          const localParsed = JSON.parse(localConditionsRaw) as MedicalCondition[];
-          void updateMedicalContent({ conditions: localParsed }).catch(() => {});
-        } catch {
-          // ignore
-        }
       }
-
-      const localDisclaimerRaw = localStorage.getItem(STORAGE_KEY_DISCLAIMER);
       if (payload.disclaimer && typeof payload.disclaimer === 'object') {
         localStorage.setItem(STORAGE_KEY_DISCLAIMER, JSON.stringify(payload.disclaimer));
         changed = true;
-      } else if (localDisclaimerRaw) {
-        try {
-          const localParsed = JSON.parse(localDisclaimerRaw) as DisclaimerData;
-          void updateMedicalContent({ disclaimer: localParsed }).catch(() => {});
-        } catch {
-          // ignore
-        }
-      }
-
-      const localUserConditionsRaw = localStorage.getItem(STORAGE_KEY_USER_CONDITIONS);
-      if (payload.userConditions && typeof payload.userConditions === 'object') {
-        localStorage.setItem(STORAGE_KEY_USER_CONDITIONS, JSON.stringify(payload.userConditions));
-        changed = true;
-      } else if (localUserConditionsRaw) {
-        try {
-          const localParsed = JSON.parse(localUserConditionsRaw) as Record<string, string>;
-          void updateMedicalContent({ userConditions: localParsed }).catch(() => {});
-        } catch {
-          // ignore
-        }
       }
 
       if (changed) {
@@ -1038,32 +967,5 @@ export function useFirstAidContent(conditionId?: string) {
     saveTopic,
     deleteTopic,
     resetTopics,
-  };
-}
-
-export function useUserCondition(userKey?: string) {
-  const [conditionId, setConditionIdState] = useState<string | null>(() =>
-    getUserCondition(userKey),
-  );
-
-  useEffect(() => {
-    void initMedicalContentSync();
-    const handler = () => setConditionIdState(getUserCondition(userKey));
-    window.addEventListener(EVENT_MEDICAL_CONTENT_CHANGED, handler);
-    window.addEventListener('storage', handler);
-    return () => {
-      window.removeEventListener(EVENT_MEDICAL_CONTENT_CHANGED, handler);
-      window.removeEventListener('storage', handler);
-    };
-  }, [userKey]);
-
-  const setConditionId = (id: string | null) => {
-    setUserCondition(userKey || 'current_user', id);
-    setConditionIdState(id);
-  };
-
-  return {
-    conditionId,
-    setConditionId,
   };
 }

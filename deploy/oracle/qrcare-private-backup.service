@@ -1,0 +1,9 @@
+[Unit]
+Description=Back up the private QR Care database and avatars
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/bash /opt/qrcare-private/deploy/oracle/stage.sh backup

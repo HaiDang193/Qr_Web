@@ -13,6 +13,10 @@ $ErrorActionPreference = 'Stop'
 
 $deployDir = $PSScriptRoot
 $envFile = Join-Path $deployDir 'production.env'
+if ((Test-Path -LiteralPath $envFile) -and
+    (Select-String -LiteralPath $envFile -Pattern '^\s*(APP_ORIGIN|PUBLIC_QR_BASE_URL)\s*=\s*["'']?https://qranmove\.com/?["'']?\s*$' -Quiet)) {
+  throw 'This deployment uses the permanent qranmove.com address. Use start.ps1 or stop.ps1 in the project root.'
+}
 $composeFile = Join-Path $deployDir 'compose.yml'
 $stateDir = Join-Path $env:LOCALAPPDATA 'qrcare-try-online'
 $pidFile = Join-Path $stateDir 'cloudflared.pid'

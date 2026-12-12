@@ -11,6 +11,8 @@ export function apiOk<T>(data: T) {
 
 /** Default handlers: no session. Tests override with server.use(...). */
 export const server = setupServer(
+  http.get('/api/medical-content', () => apiOk({ conditions: null, disclaimer: null })),
+  http.put('/api/admin/medical-content', () => apiOk({ conditions: null, disclaimer: null })),
   http.get('/api/auth/csrf', () => apiOk({ csrfToken: 'test-csrf' })),
   http.get('/api/auth/me', () => apiError(401, 'UNAUTHENTICATED')),
   http.post('/api/auth/refresh', () => apiError(401, 'SESSION_EXPIRED')),

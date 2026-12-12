@@ -21,18 +21,13 @@ must change the temporary password, edit their profile and recover passwords by 
 - Milestones 1–12 of the original spec are done (auth, customers, avatars, QR, public page, OTP
   recovery, UI polish, security review, tests + CI, production packaging). CI on GitHub
   (`HaiDang193/Qr_Web`, private) has 3 jobs: quality, e2e, docker — all green.
-- Not deployed to a real server yet. The owner has not bought a domain or VPS; the plan when they do
-  is `docs/deployment.md` (Docker Compose + nginx + Let's Encrypt on an Ubuntu VPS in Vietnam).
-- Customers are currently trying the app through a **Cloudflare quick tunnel from this computer**:
-  `deploy/try-online.ps1` (start/restart, prints the new `https://*.trycloudflare.com` URL) and
-  `-Stop`. The URL changes on every restart. It runs the production stack from `deploy/compose.yml`
-  (project `qrcare-prod`, app on `127.0.0.1:4800`) with secrets in git-ignored `deploy/production.env`.
-  Online admin: `admin@qrcare.local`; reset with
-  `docker compose --env-file deploy/production.env -f deploy/compose.yml exec app node dist/scripts/seed-admin.js admin@qrcare.local --reset`.
-- DBeaver access: dev DB `127.0.0.1:5432` (user `qrcare`, db `qrcare`, password in `backend/.env`);
-  online DB `127.0.0.1:5433` through the helper container `qrcare-prod-db-access` (password =
-  `POSTGRES_PASSWORD` in `deploy/production.env`). Remove with `docker rm -f qrcare-prod-db-access`.
-- Open ideas, not started (ask first): fixed tunnel URL with a real domain, SMTP email for OTP,
+- The demo runs on the Windows laptop at `https://qranmove.com` through its own Cloudflare
+  Named Tunnel. Use root `start.ps1`, `stop.ps1`, `status.ps1` and `logs.ps1` (see README).
+  The Docker Compose project is `qrcare-prod`, the origin is `127.0.0.1:4800` and its
+  PostgreSQL port is internal. Its saved credentials are in the ignored `deploy/production.env`.
+- VPS deployment is paused. Keep the Compose, nginx, backup and Oracle staging tooling for
+  a future migration. The Windows service named Cloudflared is separate from this demo.
+- Open ideas, not started (ask first): SMTP email for OTP,
   SMS provider, S3/R2 avatar storage, admin 2FA, privacy-policy page.
 
 ## Stack and layout

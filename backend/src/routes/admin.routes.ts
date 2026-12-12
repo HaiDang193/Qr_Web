@@ -12,7 +12,7 @@ export function createAdminRouter(limiters: RateLimiters): Router {
 
   router.get('/dashboard', customers.dashboard);
 
-  router.get('/medical-content', medicalContent.getPublicMedicalContent);
+  router.get('/medical-content', medicalContent.getAdminMedicalContent);
   router.put('/medical-content', medicalContent.updateAdminMedicalContent);
 
   router.get('/users', customers.list);

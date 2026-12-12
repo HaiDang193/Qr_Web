@@ -7,7 +7,6 @@ import type {
 export interface MedicalContentPayload {
   conditions: MedicalCondition[] | null;
   disclaimer: DisclaimerData | null;
-  userConditions: Record<string, string> | null;
 }
 
 export async function fetchMedicalContent(): Promise<MedicalContentPayload> {

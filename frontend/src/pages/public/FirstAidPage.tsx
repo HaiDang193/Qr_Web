@@ -8,7 +8,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { Logo } from '../../components/ui/Logo';
 import { MedicalIcon } from '../../features/medical-content/icon-map';
@@ -20,13 +20,16 @@ export function FirstAidPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const conditionParam = searchParams.get('condition');
-  const personName = searchParams.get('name');
+  const location = useLocation();
+  const assignedId = (location.state as { publicConditionId?: string } | null)?.publicConditionId;
 
   const { conditions } = useMedicalConditions();
   const [userSelectedId, setUserSelectedId] = useState<string | null>(null);
 
+  const assignedCondition = conditions.find((condition) => condition.id === assignedId);
   const activeConditionId =
     userSelectedId ||
+    assignedCondition?.id ||
     (conditionParam && conditions.some((c) => c.id === conditionParam) ? conditionParam : null) ||
     conditions[0]?.id ||
     null;
@@ -54,7 +57,7 @@ export function FirstAidPage() {
       <main className="flex-1 px-4 py-6">
         <div className="mx-auto max-w-2xl space-y-6">
           {/* Personalized Emergency Alert Banner if person has an associated condition */}
-          {personName && activeCondition && (
+          {assignedCondition && (
             <div className="rounded-3xl border-2 border-danger/40 bg-danger-soft/20 p-5 shadow-sm">
               <div className="flex items-start gap-3.5">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-danger text-white shadow-xs">
@@ -65,15 +68,15 @@ export function FirstAidPage() {
                     Cẩm nang cấp cứu khẩn cấp cho người gặp nạn
                   </p>
                   <h2 className="text-xl font-bold text-fg">
-                    {personName} — Tình trạng: {activeCondition.name}
+                    Tình trạng được chia sẻ: {assignedCondition.name}
                   </h2>
-                  <p className="text-xs text-fg-muted">{activeCondition.description}</p>
+                  <p className="text-xs text-fg-muted">{assignedCondition.description}</p>
                   <div className="pt-1.5 flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-danger px-2.5 py-0.5 text-xs font-semibold text-white">
                       Mức độ:{' '}
-                      {activeCondition.severity === 'critical'
+                      {assignedCondition.severity === 'critical'
                         ? 'Nguy kịch'
-                        : activeCondition.severity === 'high'
+                        : assignedCondition.severity === 'high'
                           ? 'Cực kỳ nguy hiểm'
                           : 'Cần xử lý ngay'}
                     </span>

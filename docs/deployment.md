@@ -2,7 +2,9 @@
 
 Tài liệu cho người đưa QR Care lên máy chủ thật. Vận hành hằng ngày (sao lưu, giám sát, xử lý sự cố) nằm ở [operations.md](operations.md).
 
-> Chưa có môi trường production nào được tạo. Việc thuê máy chủ, mua domain, đăng ký SMTP/SMS là quyết định của chủ dự án — tài liệu này mô tả cách làm khi đã chọn.
+> Bản demo hiện chạy trên laptop Windows tại `https://qranmove.com`. Dùng các script PowerShell trong [README](../README.md) để vận hành. Phần dưới dành cho phương án chuyển sang VPS trong tương lai.
+
+Kịch bản dựng VM Oracle và kiểm thử riêng qua SSH được lưu ở [QR Care trên Oracle Cloud](oracle.md).
 
 ## Kiến trúc production
 

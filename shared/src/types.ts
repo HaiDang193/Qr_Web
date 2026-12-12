@@ -20,6 +20,7 @@ export interface DashboardStats {
 
 /** Profile data as stored. `age` is always derived from `dateOfBirth` by the server. */
 export interface CustomerProfileView {
+  publicConditionId: string | null;
   fullName: string;
   dateOfBirth: string;
   age: number;
@@ -39,6 +40,8 @@ export interface CustomerProfileView {
  * No ids, login email/phone, account status or anything else ever leaves through this type.
  */
 export interface PublicProfile {
+  /** Only present when explicitly selected for this profile. */
+  publicConditionId?: string;
   fullName: string;
   dateOfBirth: string;
   age: number;

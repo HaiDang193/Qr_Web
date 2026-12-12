@@ -26,11 +26,11 @@ import {
   formatZaloPhone,
 } from './emergency';
 import { FirstAidDisclaimerModal } from './FirstAidDisclaimerModal';
-import { getUserCondition } from '../medical-content/medical-content.storage';
 
 interface EmergencyLocationActionProps {
   fullName: string;
   familyPhone: string;
+  publicConditionId?: string | null | undefined;
   /** 'public' on public QR scan page; 'preview' on customer's own profile page. */
   mode?: 'public' | 'preview';
 }
@@ -75,6 +75,7 @@ function loadInitialEmergencyState(): { coords: GpsCoordinates | null; reopen: b
 export function EmergencyLocationAction({
   fullName,
   familyPhone,
+  publicConditionId,
   mode = 'public',
 }: EmergencyLocationActionProps) {
   const navigate = useNavigate();
@@ -466,15 +467,7 @@ export function EmergencyLocationAction({
           }
           setFirstAidModalOpen(false);
           setDialogOpen(false);
-          const condId =
-            getUserCondition(familyPhone) ||
-            getUserCondition(fullName) ||
-            getUserCondition('current_user') ||
-            'trauma';
-          const search = new URLSearchParams();
-          if (condId) search.set('condition', condId);
-          if (fullName) search.set('name', fullName);
-          void navigate(`/first-aid?${search.toString()}`);
+          void navigate('/first-aid', { state: { publicConditionId } });
         }}
       />
     </>

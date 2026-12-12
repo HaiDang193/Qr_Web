@@ -27,7 +27,7 @@ export function MedicalConditionSelect({
   value,
   onChange,
   label = 'Bệnh lý nền / Tình trạng sức khỏe đi kèm',
-  hint = 'Khi người khác quét mã QR áo và mở Cẩm nang sơ cứu, hệ thống sẽ tự động hiển thị hướng dẫn sơ cứu cho bệnh này.',
+  hint = 'Chỉ chọn khi chủ hồ sơ đồng ý chia sẻ bệnh lý này với mọi người quét mã QR. Có thể bỏ chia sẻ bất cứ lúc nào.',
   error,
 }: MedicalConditionSelectProps) {
   const id = useId();
@@ -37,7 +37,7 @@ export function MedicalConditionSelect({
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const selectedCondition = conditions.find((c) => c.id === value) || conditions[0];
+  const selectedCondition = conditions.find((c) => c.id === value);
 
   // Close dropdown on click outside or Escape
   useEffect(() => {
@@ -103,7 +103,7 @@ export function MedicalConditionSelect({
               </Badge>
             </div>
           ) : (
-            <span className="text-fg-muted">Chọn bệnh lý nền...</span>
+            <span className="text-fg-muted">Không chia sẻ bệnh lý</span>
           )}
 
           <ChevronDown
@@ -145,6 +145,18 @@ export function MedicalConditionSelect({
 
             {/* Options list */}
             <div role="listbox" className="max-h-60 overflow-y-auto space-y-1">
+              <button
+                type="button"
+                role="option"
+                aria-selected={!value}
+                onClick={() => {
+                  onChange('');
+                  setIsOpen(false);
+                }}
+                className="w-full rounded-xl p-2.5 text-left text-xs hover:bg-surface-muted"
+              >
+                Không chia sẻ bệnh lý
+              </button>
               {filteredConditions.length === 0 ? (
                 <div className="py-4 text-center text-xs text-fg-muted">
                   Không tìm thấy loại bệnh phù hợp với từ khóa &ldquo;{search}&rdquo;

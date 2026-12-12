@@ -9,15 +9,11 @@ import {
   GENDER_LABELS,
 } from '../../lib/format';
 import { MedicalIcon } from '../medical-content/icon-map';
-import { getMedicalCondition, getUserCondition } from '../medical-content/medical-content.storage';
+import { useMedicalConditions } from '../medical-content/medical-content.storage';
 
 export function ProfileDetails({ profile }: { profile: CustomerProfileView }) {
-  const condId =
-    getUserCondition(profile.familyPhone) ||
-    getUserCondition(profile.fullName) ||
-    getUserCondition('current_user') ||
-    'trauma';
-  const condition = getMedicalCondition(condId);
+  const { conditions } = useMedicalConditions();
+  const condition = conditions.find((item) => item.id === profile.publicConditionId);
 
   const conditionDisplay = condition ? (
     <div className="flex flex-wrap items-center gap-2">
@@ -42,7 +38,7 @@ export function ProfileDetails({ profile }: { profile: CustomerProfileView }) {
       </Badge>
     </div>
   ) : (
-    'Chấn thương & Tai nạn thông thường'
+    'Chưa chia sẻ'
   );
 
   return (

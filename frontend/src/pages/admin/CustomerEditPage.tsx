@@ -12,10 +12,6 @@ import { Card } from '../../components/ui/Card';
 import { Spinner } from '../../components/ui/Spinner';
 import { MedicalConditionSelect } from '../../features/medical-content/MedicalConditionSelect';
 import {
-  getUserCondition,
-  setUserCondition,
-} from '../../features/medical-content/medical-content.storage';
-import {
   PROFILE_FIELD_NAMES,
   toProfileFormValues,
   type LoginFormValues,
@@ -58,14 +54,9 @@ export function CustomerEditPage() {
 function EditForm({ customer }: { customer: CustomerDetail }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [selectedConditionId, setSelectedConditionId] = useState<string>(() => {
-    return (
-      getUserCondition(customer.profile.familyPhone) ||
-      getUserCondition(customer.profile.fullName) ||
-      getUserCondition(customer.id) ||
-      'trauma'
-    );
-  });
+  const [selectedConditionId, setSelectedConditionId] = useState(
+    customer.profile.publicConditionId ?? '',
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const detailPath = `/admin/users/${customer.id}`;
 
@@ -81,10 +72,10 @@ function EditForm({ customer }: { customer: CustomerDetail }) {
   const onSubmit = async (values: UpdateCustomer) => {
     setFormError(null);
     try {
-      const updated = await updateCustomer(customer.id, values);
-      setUserCondition(values.familyPhone, selectedConditionId);
-      setUserCondition(values.fullName, selectedConditionId);
-      setUserCondition(customer.id, selectedConditionId);
+      const updated = await updateCustomer(customer.id, {
+        ...values,
+        publicConditionId: selectedConditionId || null,
+      });
       queryClient.setQueryData(customerKeys.detail(customer.id), updated);
       void queryClient.invalidateQueries({ queryKey: customerKeys.lists });
       void navigate(detailPath);

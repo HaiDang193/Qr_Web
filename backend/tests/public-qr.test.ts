@@ -1,5 +1,5 @@
 import { calculateAge } from '@qrcare/shared';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { rm } from 'node:fs/promises';
 import sharp from 'sharp';
 import request from 'supertest';
@@ -8,7 +8,13 @@ import { createApp } from '../src/app.js';
 import { env } from '../src/config/env.js';
 import { db } from '../src/db/client.js';
 import { customerProfiles } from '../src/db/schema.js';
-import { createAdmin, loggedInClient, type TestClient } from './helpers/auth.js';
+import {
+  createAdmin,
+  createClient,
+  createCustomer as createTestCustomer,
+  loggedInClient,
+  type TestClient,
+} from './helpers/auth.js';
 import { resetDatabase } from './helpers/db.js';
 
 const app = createApp();
@@ -95,6 +101,56 @@ describe('public QR profile', () => {
     ]) {
       expect(body).not.toContain(secret);
     }
+  });
+
+  it('keeps historical assignments private and publishes only the selected profile field', async () => {
+    const legacy = JSON.stringify({ [customerId]: 'epilepsy', current_user: 'trauma' });
+    await db.execute(sql`
+      INSERT INTO app_storage.medical_content (key, data) VALUES ('user_conditions', ${legacy}::jsonb)
+      ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data
+    `);
+    const catalog = await request(app).get('/api/medical-content');
+    expect(catalog.status).toBe(200);
+    expect(Object.keys(catalog.body.data).sort()).toEqual(['conditions', 'disclaimer']);
+    expect((await scan(token)).body.data.profile.publicConditionId).toBeUndefined();
+    expect((await request(app).get('/api/admin/medical-content')).status).toBe(401);
+    expect((await admin.get('/api/admin/medical-content')).body.data.userConditions).toEqual(
+      JSON.parse(legacy),
+    );
+
+    const anonymous = await createClient(app);
+    expect((await anonymous.put('/api/admin/medical-content', { conditions: [] })).status).toBe(
+      401,
+    );
+    const other = await createTestCustomer({ email: 'other@example.com' });
+    const owner = await loggedInClient(app, 'other@example.com');
+    expect((await owner.get('/api/admin/medical-content')).status).toBe(403);
+    expect((await owner.put('/api/admin/medical-content', { conditions: [] })).status).toBe(403);
+    const own = (await owner.get('/api/me/profile')).body.data.profile;
+    const edited = await owner.put('/api/me/profile', {
+      ...own,
+      userId: customerId,
+      publicConditionId: 'asthma',
+    });
+    expect(edited.body.data.profile.publicConditionId).toBe('asthma');
+    expect(
+      (await admin.get(`/api/admin/users/${other.id}`)).body.data.customer.profile
+        .publicConditionId,
+    ).toBe('asthma');
+    expect((await scan(token)).body.data.profile.publicConditionId).toBeUndefined();
+    const { account, profile } = (await admin.get(`/api/admin/users/${customerId}`)).body.data
+      .customer;
+    const payload = { ...profile, email: account.email, phone: account.phone };
+    const endpoint = `/api/admin/users/${customerId}`;
+    expect((await admin.put(endpoint, { ...payload, publicConditionId: 'epilepsy' })).status).toBe(
+      200,
+    );
+    expect((await scan(token)).body.data.profile.publicConditionId).toBe('epilepsy');
+    delete payload.publicConditionId;
+    expect((await admin.put(endpoint, payload)).status).toBe(200);
+    expect((await scan(token)).body.data.profile.publicConditionId).toBe('epilepsy');
+    expect((await admin.put(endpoint, { ...payload, publicConditionId: null })).status).toBe(200);
+    expect((await scan(token)).body.data.profile.publicConditionId).toBeUndefined();
   });
 
   it('sets privacy headers', async () => {

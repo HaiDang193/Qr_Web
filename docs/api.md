@@ -90,7 +90,7 @@ Body tạo khách hàng:
 | GET    | `/:token`        | `{ profile }` — chỉ các trường công khai (xem bên dưới) |
 | GET    | `/:token/avatar` | Ảnh đại diện (`image/webp`)                             |
 
-`profile` có **đúng** các trường: `fullName`, `dateOfBirth`, `age`, `gender`, `address`, `familyPhone`, `bloodGroup`, `weightKg`, `heightCm`, `avatarUrl`. Không có id, email/SĐT đăng nhập, trạng thái tài khoản hay bất kỳ trường nào khác.
+`profile` luôn có `fullName`, `dateOfBirth`, `age`, `gender`, `address`, `familyPhone`, `bloodGroup`, `weightKg`, `heightCm` và `avatarUrl`. Trường tùy chọn `publicConditionId` chỉ xuất hiện khi hồ sơ có lựa chọn bệnh lý để chia sẻ. Gửi `null` khi cập nhật hồ sơ để bỏ chia sẻ. Danh mục chung ở `GET /api/medical-content`. Bảng gán cũ chỉ đọc được qua `GET /api/admin/medical-content` với quyền quản trị.
 
 Hiển thị khi và chỉ khi: mã QR `ACTIVE` **và** tài khoản khách hàng `ACTIVE` **và** đã có đồng ý công khai. Mọi trường hợp khác (token sai định dạng, không tồn tại, đã thu hồi, tài khoản bị vô hiệu hóa) trả **cùng một** response:
 

@@ -10,7 +10,6 @@ import {
   getFirstAidTopics,
   getMedicalCondition,
   getMedicalConditions,
-  getUserCondition,
   resetDisclaimerData,
   resetFirstAidTopics,
   resetMedicalConditions,
@@ -18,7 +17,6 @@ import {
   saveFirstAidTopics,
   saveMedicalCondition,
   saveTopicForCondition,
-  setUserCondition,
 } from '../src/features/medical-content/medical-content.storage';
 import type { MedicalCondition } from '../src/features/medical-content/medical-content.types';
 
@@ -123,18 +121,6 @@ describe('medical-content.storage', () => {
 
       resetMedicalConditions();
       expect(getMedicalCondition('epilepsy')).toBeDefined();
-    });
-  });
-
-  describe('user condition mapping', () => {
-    it('sets and gets associated condition for user', () => {
-      expect(getUserCondition('0987655433')).toBeNull();
-
-      setUserCondition('0987655433', 'asthma');
-      expect(getUserCondition('0987655433')).toBe('asthma');
-
-      setUserCondition('0987655433', null);
-      expect(getUserCondition('0987655433')).toBeNull();
     });
   });
 

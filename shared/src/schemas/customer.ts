@@ -98,6 +98,13 @@ export const profileFieldsSchema = z.object({
       }
       return normalized;
     }),
+  // Omission preserves a previous selection when an older client updates the profile.
+  publicConditionId: z
+    .string()
+    .min(1)
+    .max(255)
+    .regex(/^[a-z0-9-]+$/)
+    .nullish(),
   bloodGroup: z.enum(BLOOD_GROUPS, { error: 'Nhóm máu không hợp lệ' }).default('UNKNOWN'),
   weightKg: measurement(1, 400, 'Cân nặng', 'kg'),
   heightCm: measurement(30, 260, 'Chiều cao', 'cm'),

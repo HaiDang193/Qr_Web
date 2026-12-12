@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
+import { env } from '../src/config/env.js';
 import { db } from '../src/db/client.js';
 import { otpVerifications, refreshTokens } from '../src/db/schema.js';
 import { purgeStaleAuthRecords } from '../src/services/maintenance.service.js';
@@ -66,6 +67,33 @@ describe('serving the built frontend (production)', () => {
     const unknown = await request(app).get('/api/does-not-exist');
     expect(unknown.status).toBe(404);
     expect(unknown.body.code).toBe('NOT_FOUND');
+  });
+
+  it('redirects forwarded HTTP to the configured HTTPS origin and preserves direct probes', async () => {
+    const { APP_ORIGIN, NODE_ENV, TRUST_PROXY } = env;
+    try {
+      Object.assign(env, {
+        APP_ORIGIN: 'https://qranmove.com',
+        NODE_ENV: 'production',
+        TRUST_PROXY: 1,
+      });
+      const proxied = createApp({ frontendDir: dist, rateLimit: false });
+      const path = '/login?from=qr';
+      const redirect = await request(proxied)
+        .get(path)
+        .set('Host', 'unrelated.example')
+        .set('X-Forwarded-Proto', 'http');
+      expect(redirect.status).toBe(308);
+      expect(redirect.headers.location).toBe('https://qranmove.com' + path);
+      expect(redirect.headers['cache-control']).toBe('no-store');
+      expect((await request(proxied).get(path).set('X-Forwarded-Proto', 'https')).status).toBe(200);
+      expect((await request(proxied).get('/api/health')).status).toBe(200);
+      env.TRUST_PROXY = 0;
+      const direct = createApp({ frontendDir: dist, rateLimit: false });
+      expect((await request(direct).get(path).set('X-Forwarded-Proto', 'http')).status).toBe(200);
+    } finally {
+      Object.assign(env, { APP_ORIGIN, NODE_ENV, TRUST_PROXY });
+    }
   });
 
   it('refuses to start with a directory that has no build', () => {

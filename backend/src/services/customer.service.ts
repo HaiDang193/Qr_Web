@@ -38,6 +38,7 @@ import { issueQr, toQrView } from './qr.service.js';
 
 export function toProfileView(profile: CustomerProfile): CustomerProfileView {
   return {
+    publicConditionId: profile.publicConditionId,
     fullName: profile.fullName,
     dateOfBirth: profile.dateOfBirth,
     age: calculateAge(profile.dateOfBirth),
@@ -91,6 +92,9 @@ function toDetail({ user, profile }: CustomerRecord, qr: QrCode | undefined): Cu
 
 function profileColumns(fields: ProfileFields) {
   return {
+    ...(fields.publicConditionId !== undefined
+      ? { publicConditionId: fields.publicConditionId }
+      : {}),
     fullName: fields.fullName,
     dateOfBirth: fields.dateOfBirth,
     gender: fields.gender,

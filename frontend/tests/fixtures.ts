@@ -48,6 +48,7 @@ export const customerDetail: CustomerDetail = {
     lockedUntil: null,
   },
   profile: {
+    publicConditionId: null,
     fullName: 'Nguyễn Văn A',
     dateOfBirth: '2006-03-19',
     age: 20,

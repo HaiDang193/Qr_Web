@@ -18,10 +18,6 @@ import { AUTH_QUERY_KEY } from '../../features/auth/use-auth';
 import { EmergencyLocationAction } from '../../features/emergency/EmergencyLocationAction';
 import { MedicalConditionSelect } from '../../features/medical-content/MedicalConditionSelect';
 import {
-  getUserCondition,
-  setUserCondition,
-} from '../../features/medical-content/medical-content.storage';
-import {
   PROFILE_FIELD_NAMES,
   toProfileFormValues,
   type ProfileFormValues,
@@ -117,6 +113,7 @@ export function ProfilePage() {
             <EmergencyLocationAction
               fullName={profile.fullName}
               familyPhone={profile.familyPhone}
+              publicConditionId={profile.publicConditionId}
               mode="preview"
             />
           </Card>
@@ -149,14 +146,9 @@ function EditProfileForm({
   onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
-  const [selectedConditionId, setSelectedConditionId] = useState<string>(() => {
-    return (
-      getUserCondition(data.profile.familyPhone) ||
-      getUserCondition(data.profile.fullName) ||
-      getUserCondition('current_user') ||
-      'trauma'
-    );
-  });
+  const [selectedConditionId, setSelectedConditionId] = useState(
+    data.profile.publicConditionId ?? '',
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<ProfileFormValues, unknown, ProfileOutput>({
     resolver: formResolver<ProfileFormValues, typeof updateOwnProfileSchema>(
@@ -168,10 +160,10 @@ function EditProfileForm({
   const onSubmit = async (values: ProfileOutput) => {
     setFormError(null);
     try {
-      const updated = await updateOwnProfile(values);
-      setUserCondition(values.familyPhone, selectedConditionId);
-      setUserCondition(values.fullName, selectedConditionId);
-      setUserCondition('current_user', selectedConditionId);
+      const updated = await updateOwnProfile({
+        ...values,
+        publicConditionId: selectedConditionId || null,
+      });
       queryClient.setQueryData(customerKeys.ownProfile, updated);
       // The header shows the customer's name.
       void queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEY });

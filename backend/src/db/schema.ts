@@ -90,6 +90,7 @@ export const customerProfiles = pgTable(
     gender: genderEnum('gender').notNull(),
     address: text('address'),
     familyPhone: text('family_phone').notNull(),
+    publicConditionId: text('public_condition_id'),
     bloodGroup: bloodGroupEnum('blood_group').notNull().default('UNKNOWN'),
     weightKg: numeric('weight_kg', { precision: 4, scale: 1, mode: 'number' }),
     heightCm: numeric('height_cm', { precision: 4, scale: 1, mode: 'number' }),

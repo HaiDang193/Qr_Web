@@ -38,6 +38,23 @@ export function createApp(options: AppOptions = {}) {
       crossOriginResourcePolicy: { policy: 'same-origin' },
     }),
   );
+  if (
+    env.NODE_ENV === 'production' &&
+    env.TRUST_PROXY > 0 &&
+    env.APP_ORIGIN.startsWith('https://')
+  ) {
+    const publicOrigin = new URL(env.APP_ORIGIN).origin;
+    app.use((req, res, next) => {
+      // Our trusted proxy sets this header. Direct loopback health probes omit it.
+      if (req.get('X-Forwarded-Proto')?.toLowerCase() !== 'http') return next();
+      const path = req.originalUrl.startsWith('/') ? req.originalUrl : '/';
+      res
+        .set('Cache-Control', 'no-store')
+        .location(publicOrigin + path)
+        .status(308)
+        .end();
+    });
+  }
   // Text responses (JS, CSS, HTML, JSON) are compressed; images are left as they are.
   app.use(compression());
   app.use(

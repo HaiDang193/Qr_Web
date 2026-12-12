@@ -21,7 +21,6 @@ import {
 import { LoginIdentifierFields, ProfileFields } from '../../features/customers/ProfileFields';
 import { customerKeys } from '../../features/customers/query-keys';
 import { MedicalConditionSelect } from '../../features/medical-content/MedicalConditionSelect';
-import { setUserCondition } from '../../features/medical-content/medical-content.storage';
 import { applyServerFieldErrors, errorMessage } from '../../lib/errors';
 import { formResolver } from '../../lib/form';
 import { usePageTitle } from '../../lib/use-page-title';
@@ -44,7 +43,7 @@ export function CustomerCreatePage() {
   const queryClient = useQueryClient();
   const [formError, setFormError] = useState<string | null>(null);
   const [avatar, setAvatar] = useState<File | null>(null);
-  const [selectedConditionId, setSelectedConditionId] = useState<string>('trauma');
+  const [selectedConditionId, setSelectedConditionId] = useState('');
 
   const form = useForm<CreateFormValues, unknown, CreateCustomer>({
     resolver: formResolver<CreateFormValues, typeof createCustomerSchema>(createCustomerSchema),
@@ -62,11 +61,10 @@ export function CustomerCreatePage() {
   const onSubmit = async (values: CreateCustomer) => {
     setFormError(null);
     try {
-      const { customer, temporaryPassword } = await createCustomer(values);
-      // Save customer's medical condition
-      setUserCondition(values.familyPhone, selectedConditionId);
-      setUserCondition(values.fullName, selectedConditionId);
-      setUserCondition(customer.id, selectedConditionId);
+      const { customer, temporaryPassword } = await createCustomer({
+        ...values,
+        publicConditionId: selectedConditionId || null,
+      });
 
       // The customer exists now; an avatar failure must not hide the temporary password.
       let avatarFailed = false;
@@ -135,8 +133,8 @@ export function CustomerCreatePage() {
             <h2 className="text-lg font-semibold">Đồng ý công khai thông tin</h2>
             <p className="text-sm text-fg-muted">
               Khi quét mã QR trên áo, bất kỳ ai cũng xem được: ảnh, họ tên, ngày sinh, tuổi, giới
-              tính, địa chỉ, SĐT gia đình, nhóm máu, cân nặng và chiều cao. Email, số điện thoại
-              đăng nhập và mật khẩu không bao giờ được hiển thị.
+              tính, địa chỉ, SĐT gia đình, nhóm máu, cân nặng, chiều cao và bệnh lý đã chọn chia sẻ
+              (nếu có). Email, số điện thoại đăng nhập và mật khẩu không bao giờ được hiển thị.
             </p>
             <CheckboxField
               label="Khách hàng (hoặc người giám hộ) đã được giải thích và đồng ý công khai các thông tin trên."

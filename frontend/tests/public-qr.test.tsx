@@ -55,6 +55,35 @@ describe('public QR page', () => {
     expect(document.title).toBe('Thông tin hỗ trợ · QR Care');
   });
 
+  it('ignores historical assignments saved in the scanner browser', async () => {
+    localStorage.setItem(
+      'qrc_user_conditions',
+      JSON.stringify({
+        [profile.familyPhone]: 'epilepsy',
+        [profile.fullName]: 'asthma',
+        current_user: 'trauma',
+      }),
+    );
+    try {
+      server.use(http.get(`/api/qr/${token}`, () => apiOk({ profile })));
+      renderApp(`/qr/${token}`);
+      await screen.findByRole('heading', { name: profile.fullName });
+      expect(screen.queryByText('Bệnh lý nền / Tình trạng')).toBeNull();
+    } finally {
+      localStorage.removeItem('qrc_user_conditions');
+    }
+  });
+
+  it('shows the condition explicitly shared by the scanned profile', async () => {
+    server.use(
+      http.get(`/api/qr/${token}`, () =>
+        apiOk({ profile: { ...profile, publicConditionId: 'asthma' } }),
+      ),
+    );
+    renderApp(`/qr/${token}`);
+    expect(await screen.findByText('Bệnh lý nền / Tình trạng')).toBeInTheDocument();
+  });
+
   it('offers no login, navigation or search', async () => {
     server.use(http.get(`/api/qr/${token}`, () => apiOk({ profile })));
     renderApp(`/qr/${token}`);

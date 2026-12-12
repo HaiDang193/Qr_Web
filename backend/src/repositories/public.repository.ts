@@ -10,6 +10,7 @@ import { customerProfiles, qrCodes, users } from '../db/schema.js';
 export async function findPublicProfileByToken(token: string) {
   const [row] = await db
     .select({
+      publicConditionId: customerProfiles.publicConditionId,
       fullName: customerProfiles.fullName,
       dateOfBirth: customerProfiles.dateOfBirth,
       gender: customerProfiles.gender,
