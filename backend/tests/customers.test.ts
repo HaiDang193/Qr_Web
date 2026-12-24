@@ -303,6 +303,8 @@ describe('customer self-service', () => {
         age: calculateAge('2006-03-19'),
         hasAvatar: false,
       }),
+      sharing: { paused: false, pausedUntil: null },
+      hiddenFields: [],
     });
   });
 

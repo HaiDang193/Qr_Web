@@ -1,15 +1,16 @@
 import type { DashboardStats } from '@qrcare/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Plus, QrCode, ShieldOff, UserCheck, UserX, Users } from 'lucide-react';
+import { ChevronRight, Plus, QrCode } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { fetchDashboard } from '../../api/customers';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Alert } from '../../components/ui/Alert';
+import { Initial } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
-import { buttonClasses } from '../../components/ui/button-classes';
-import { Card } from '../../components/ui/Card';
 import { Pagination } from '../../components/ui/Pagination';
 import { customerKeys } from '../../features/customers/query-keys';
+import { CustomerTrend, ScanTrend } from '../../features/dashboard/TrendCharts';
 import { StatusBadge } from '../../features/customers/StatusBadge';
 import { DashboardDisclaimerSummaryCard } from '../../features/medical-content/DashboardDisclaimerSummaryCard';
 import { DashboardFirstAidSummaryCard } from '../../features/medical-content/DashboardFirstAidSummaryCard';
@@ -17,12 +18,12 @@ import { errorMessage } from '../../lib/errors';
 import { formatDateTime } from '../../lib/format';
 import { usePageTitle } from '../../lib/use-page-title';
 
-const STATS: { key: keyof DashboardStats; label: string; Icon: typeof Users }[] = [
-  { key: 'totalCustomers', label: 'Tổng khách hàng', Icon: Users },
-  { key: 'activeCustomers', label: 'Đang hoạt động', Icon: UserCheck },
-  { key: 'inactiveCustomers', label: 'Đã vô hiệu hóa', Icon: UserX },
-  { key: 'activeQrCodes', label: 'QR đang hoạt động', Icon: QrCode },
-  { key: 'revokedQrCodes', label: 'QR đã thu hồi', Icon: ShieldOff },
+const STATS: { key: keyof DashboardStats; label: string }[] = [
+  { key: 'totalCustomers', label: 'Tổng khách hàng' },
+  { key: 'activeCustomers', label: 'Đang hoạt động' },
+  { key: 'inactiveCustomers', label: 'Đã vô hiệu hóa' },
+  { key: 'activeQrCodes', label: 'QR đang hoạt động' },
+  { key: 'revokedQrCodes', label: 'QR đã thu hồi' },
 ];
 
 const RECENT_PAGE_SIZE = 3;
@@ -44,14 +45,26 @@ export function DashboardPage() {
   );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Tổng quan</h1>
-        <Link to="/admin/users/create" className={buttonClasses('primary')}>
-          <Plus aria-hidden="true" className="size-4" />
-          Thêm khách hàng
-        </Link>
-      </div>
+    <div className="space-y-10">
+      <PageHeader
+        title="Tổng quan"
+        actions={
+          <Link
+            to="/admin/users/create"
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-call px-5 font-black text-ink transition-[background-color,transform] hover:bg-call-hover active:scale-[0.97]"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            Thêm khách hàng
+          </Link>
+        }
+      >
+        {!error && (
+          // The height is reserved so the page does not jump when the numbers arrive.
+          <div className="mt-6 min-h-80">
+            {data?.trends && <ScanTrend scansByDay={data.trends.scansByDay} />}
+          </div>
+        )}
+      </PageHeader>
 
       {error ? (
         <div className="space-y-3">
@@ -65,96 +78,111 @@ export function DashboardPage() {
       ) : (
         <>
           <dl
-            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-5"
             aria-busy={isPending || undefined}
           >
-            {/* dl > div > (dt, dd) only: the icon lives inside the dt so the structure stays
-                valid and screen readers pair each label with its value. */}
-            {STATS.map(({ key, label, Icon }) => (
-              // pl-* must also be set at sm: Card's own sm:p-6 would otherwise override it.
-              <Card
-                key={key}
-                className="relative flex min-h-24 flex-col justify-center pl-22 sm:pl-24"
-              >
-                <dt className="text-sm text-fg-muted">
-                  <span className="absolute left-5 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-fg sm:left-6">
-                    <Icon aria-hidden="true" className="size-6" />
-                  </span>
-                  {label}
-                </dt>
-                <dd className="text-2xl font-semibold tabular-nums">
+            {STATS.map(({ key, label }) => (
+              <div key={key} className="flex flex-col">
+                <dt className="text-fg-muted">{label}</dt>
+                <dd className="text-4xl font-black tabular-nums">
                   {isPending ? (
-                    <span className="inline-block h-7 w-12 animate-pulse rounded bg-surface-muted">
+                    <span className="inline-block h-8 w-14 animate-pulse rounded-lg bg-surface-muted">
                       <span className="sr-only">Đang tải</span>
                     </span>
                   ) : (
                     data.stats[key].toLocaleString('vi-VN')
                   )}
                 </dd>
-              </Card>
+              </div>
             ))}
           </dl>
 
-          {/* Quản lý nội dung y tế & cứu hộ khẩn cấp: 2 Cards gọn gàng */}
+          {/* One customer has at most one active code, so the difference is who has none. */}
+          {data && data.stats.totalCustomers > data.stats.activeQrCodes && (
+            <Link
+              to="/admin/users"
+              className="flex items-center gap-4 rounded-3xl bg-highlight px-6 py-4 text-highlight-fg transition-transform active:scale-[0.99]"
+            >
+              <QrCode aria-hidden="true" className="size-7 shrink-0" />
+              <span className="flex-1 text-lg font-extrabold">
+                Còn {(data.stats.totalCustomers - data.stats.activeQrCodes).toLocaleString('vi-VN')}{' '}
+                khách hàng chưa có mã QR đang hoạt động
+              </span>
+              <ChevronRight aria-hidden="true" className="size-6 shrink-0" />
+            </Link>
+          )}
+
+          <div className="grid grid-cols-1 gap-x-12 gap-y-10 *:min-w-0 lg:grid-cols-2">
+            {data?.trends && (
+              <CustomerTrend newCustomersByMonth={data.trends.newCustomersByMonth} />
+            )}
+            <section>
+              <div className="mb-4 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-2xl font-black">Khách hàng mới</h2>
+                  {totalRecent > 0 && (
+                    <span className="hidden text-sm text-fg-muted sm:inline">
+                      ({totalRecent} gần đây)
+                    </span>
+                  )}
+                </div>
+                <Link
+                  to="/admin/users"
+                  className="shrink-0 font-extrabold text-accent-strong hover:underline"
+                >
+                  Xem tất cả
+                </Link>
+              </div>
+              {isPending ? null : totalRecent === 0 ? (
+                <p className="text-sm text-fg-muted">Chưa có khách hàng nào.</p>
+              ) : (
+                <div className="space-y-4">
+                  <ul className="divide-y divide-border">
+                    {paginatedRecent.map((c) => (
+                      <li key={c.id}>
+                        <Link
+                          to={`/admin/users/${c.id}`}
+                          className="-mx-3 flex items-center gap-3 rounded-2xl px-3 py-3 transition-colors hover:bg-surface-muted"
+                        >
+                          <Initial name={c.fullName} />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-lg font-extrabold">{c.fullName}</p>
+                            <p className="text-sm text-fg-muted">{formatDateTime(c.createdAt)}</p>
+                          </div>
+                          <StatusBadge status={c.status} />
+                          <ChevronRight aria-hidden="true" className="size-4 text-fg-muted" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {totalRecent > RECENT_PAGE_SIZE && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+                      <span className="text-xs text-fg-muted">
+                        {(currentRecentPage - 1) * RECENT_PAGE_SIZE + 1} -{' '}
+                        {Math.min(currentRecentPage * RECENT_PAGE_SIZE, totalRecent)} /{' '}
+                        {totalRecent}
+                      </span>
+                      <Pagination
+                        page={currentRecentPage}
+                        pageSize={RECENT_PAGE_SIZE}
+                        total={totalRecent}
+                        onPageChange={setRecentPage}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
+
           <section className="space-y-4">
-            <h2 className="text-lg font-semibold">Quản lý nội dung cứu hộ & y tế</h2>
+            <h2 className="text-2xl font-black">Quản lý nội dung cứu hộ & y tế</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <DashboardDisclaimerSummaryCard />
               <DashboardFirstAidSummaryCard />
+              <DashboardDisclaimerSummaryCard />
             </div>
           </section>
-
-          <Card>
-            <div className="mb-4 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-semibold">Khách hàng mới</h2>
-                {totalRecent > 0 && (
-                  <span className="text-xs text-fg-muted">({totalRecent} gần đây)</span>
-                )}
-              </div>
-              <Link to="/admin/users" className="text-sm font-medium text-primary hover:underline">
-                Xem tất cả
-              </Link>
-            </div>
-            {isPending ? null : totalRecent === 0 ? (
-              <p className="text-sm text-fg-muted">Chưa có khách hàng nào.</p>
-            ) : (
-              <div className="space-y-4">
-                <ul className="divide-y divide-border">
-                  {paginatedRecent.map((c) => (
-                    <li key={c.id}>
-                      <Link
-                        to={`/admin/users/${c.id}`}
-                        className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-surface-muted"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium">{c.fullName}</p>
-                          <p className="text-sm text-fg-muted">{formatDateTime(c.createdAt)}</p>
-                        </div>
-                        <StatusBadge status={c.status} />
-                        <ChevronRight aria-hidden="true" className="size-4 text-fg-muted" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-
-                {totalRecent > RECENT_PAGE_SIZE && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
-                    <span className="text-xs text-fg-muted">
-                      {(currentRecentPage - 1) * RECENT_PAGE_SIZE + 1} -{' '}
-                      {Math.min(currentRecentPage * RECENT_PAGE_SIZE, totalRecent)} / {totalRecent}
-                    </span>
-                    <Pagination
-                      page={currentRecentPage}
-                      pageSize={RECENT_PAGE_SIZE}
-                      total={totalRecent}
-                      onPageChange={setRecentPage}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-          </Card>
         </>
       )}
     </div>

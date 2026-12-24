@@ -2,9 +2,12 @@ import {
   ACCOUNT_STATUSES,
   BLOOD_GROUPS,
   GENDERS,
+  HIDEABLE_FIELDS,
   OTP_CHANNELS,
   QR_STATUSES,
+  SCAN_EVENT_KINDS,
   USER_ROLES,
+  type HideableField,
 } from '@qrcare/shared';
 import { sql } from 'drizzle-orm';
 import {
@@ -32,6 +35,7 @@ export const bloodGroupEnum = pgEnum('blood_group', BLOOD_GROUPS);
 export const qrStatusEnum = pgEnum('qr_status', QR_STATUSES);
 export const otpChannelEnum = pgEnum('otp_channel', OTP_CHANNELS);
 export const otpPurposeEnum = pgEnum('otp_purpose', ['PASSWORD_RESET']);
+export const scanEventKindEnum = pgEnum('scan_event_kind', SCAN_EVENT_KINDS);
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -98,6 +102,16 @@ export const customerProfiles = pgTable(
     // a QR also revokes public access to the photo.
     avatarKey: text('avatar_key'),
     publicConsentAt: timestamptz('public_consent_at'),
+    // Set by the owner to hide the public page temporarily (e.g. a lost shirt). While paused
+    // a scan only shows emergency numbers. `publicPausedUntil` null = paused until turned on.
+    publicPausedAt: timestamptz('public_paused_at'),
+    publicPausedUntil: timestamptz('public_paused_until'),
+    // Fields the owner chose not to show on the public page.
+    publicHiddenFields: text('public_hidden_fields')
+      .array()
+      .$type<HideableField[]>()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     ...timestamps,
   },
   (t) => [
@@ -113,6 +127,14 @@ export const customerProfiles = pgTable(
     ),
     check('customer_profiles_weight_range', sql`${t.weightKg} BETWEEN 1 AND 400`),
     check('customer_profiles_height_range', sql`${t.heightCm} BETWEEN 30 AND 260`),
+    check(
+      'customer_profiles_pause_consistency',
+      sql`${t.publicPausedUntil} IS NULL OR ${t.publicPausedAt} IS NOT NULL`,
+    ),
+    check(
+      'customer_profiles_hidden_fields_known',
+      sql`${t.publicHiddenFields} <@ ${sql.raw(`ARRAY['${HIDEABLE_FIELDS.join("','")}']::text[]`)}`,
+    ),
   ],
 );
 
@@ -144,6 +166,30 @@ export const qrCodes = pgTable(
       'qr_codes_revoked_consistency',
       sql`(${t.status} = 'REVOKED') = (${t.revokedAt} IS NOT NULL)`,
     ),
+  ],
+);
+
+/**
+ * Public QR visits, shown to the owner as scan history and to admins as daily totals.
+ * Deliberately minimal: no IP address, location, user agent or anything else about the
+ * person who scanned. Rows are deleted after SCAN_RETENTION_DAYS.
+ */
+export const qrScanEvents = pgTable(
+  'qr_scan_events',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    qrCodeId: uuid('qr_code_id')
+      .notNull()
+      .references(() => qrCodes.id, { onDelete: 'cascade' }),
+    kind: scanEventKindEnum('kind').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('qr_scan_events_user_created_idx').on(t.userId, t.createdAt),
+    index('qr_scan_events_created_at_idx').on(t.createdAt),
   ],
 );
 
@@ -225,3 +271,4 @@ export type QrCode = typeof qrCodes.$inferSelect;
 export type RefreshToken = typeof refreshTokens.$inferSelect;
 export type OtpVerification = typeof otpVerifications.$inferSelect;
 export type AuditLog = typeof auditLogs.$inferSelect;
+export type QrScanEvent = typeof qrScanEvents.$inferSelect;

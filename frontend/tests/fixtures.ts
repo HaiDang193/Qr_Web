@@ -3,6 +3,7 @@ import type {
   CustomerDetail,
   CustomerSummary,
   DashboardStats,
+  DashboardTrends,
   OwnProfile,
 } from '@qrcare/shared';
 import { http } from 'msw';
@@ -69,6 +70,8 @@ export const customerDetail: CustomerDetail = {
     createdAt: '2026-09-01T03:00:00.000Z',
     revokedAt: null,
   },
+  sharing: { paused: false, pausedUntil: null },
+  hiddenFields: [],
 };
 
 export const withAvatar = (detail: CustomerDetail): CustomerDetail => ({
@@ -90,16 +93,31 @@ export const customerSummary: CustomerSummary = {
 export const ownProfile: OwnProfile = {
   account: { email: null, phone: '+84912345678' },
   profile: customerDetail.profile,
+  sharing: { paused: false, pausedUntil: null },
+  hiddenFields: [],
 };
 
 export function signedInAs(user: AuthUser) {
   server.use(http.get('/api/auth/me', () => apiOk({ user })));
 }
 
+/** 30 days of scans (oldest first) and 12 months of new customers, as the API returns. */
+export const trends: DashboardTrends = {
+  // 13/11/2026 … 12/12/2026
+  scansByDay: Array.from({ length: 30 }, (_, i) => ({
+    date: new Date(Date.UTC(2026, 10, 13 + i)).toISOString().slice(0, 10),
+    count: i === 29 ? 7 : i % 3,
+  })),
+  newCustomersByMonth: Array.from({ length: 12 }, (_, i) => ({
+    month: `2026-${String(i + 1).padStart(2, '0')}`,
+    count: i === 11 ? 4 : 1,
+  })),
+};
+
 export function dashboardReturns(data: DashboardStats) {
   server.use(
     http.get('/api/admin/dashboard', () =>
-      apiOk({ stats: data, recentCustomers: [customerSummary] }),
+      apiOk({ stats: data, recentCustomers: [customerSummary], trends }),
     ),
   );
 }

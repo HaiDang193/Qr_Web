@@ -17,4 +17,6 @@ export const server = setupServer(
   http.get('/api/auth/me', () => apiError(401, 'UNAUTHENTICATED')),
   http.post('/api/auth/refresh', () => apiError(401, 'SESSION_EXPIRED')),
   http.post('/api/auth/logout', () => apiOk(null)),
+  http.get('/api/me/scans', () => apiOk({ last7Days: 0, recent: [] })),
+  http.post('/api/qr/:token/events', () => new HttpResponse(null, { status: 204 })),
 );

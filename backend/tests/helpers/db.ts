@@ -9,7 +9,7 @@ import {
 
 export async function resetDatabase(): Promise<void> {
   await db.execute(sql`
-    TRUNCATE audit_logs, otp_verifications, refresh_tokens, qr_codes, customer_profiles, users
+    TRUNCATE qr_scan_events, audit_logs, otp_verifications, refresh_tokens, qr_codes, customer_profiles, users
     RESTART IDENTITY CASCADE
   `);
 }

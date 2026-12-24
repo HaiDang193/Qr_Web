@@ -14,7 +14,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     <div
       role="group"
       aria-label="Chế độ giao diện"
-      className={cn('inline-flex rounded-lg border border-border bg-surface p-0.5', className)}
+      className={cn('inline-flex rounded-full border border-border bg-surface p-1', className)}
     >
       {OPTIONS.map(({ value, label, Icon }) => (
         <button
@@ -25,8 +25,8 @@ export function ThemeToggle({ className }: { className?: string }) {
           title={label}
           onClick={() => setTheme(value)}
           className={cn(
-            'flex size-8 items-center justify-center rounded-md text-fg-muted transition-colors',
-            theme === value ? 'bg-primary-soft text-primary-soft-fg' : 'hover:text-fg',
+            'flex size-9 items-center justify-center rounded-full text-fg-muted transition-colors',
+            theme === value ? 'bg-primary text-primary-fg' : 'hover:text-fg',
           )}
         >
           <Icon aria-hidden="true" className="size-4" />

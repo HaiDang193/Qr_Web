@@ -4,6 +4,7 @@ import { ChevronRight, Plus, Search, Users } from 'lucide-react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { fetchCustomers } from '../../api/customers';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { buttonClasses } from '../../components/ui/button-classes';
@@ -13,6 +14,7 @@ import { SelectField } from '../../components/ui/SelectField';
 import { Spinner } from '../../components/ui/Spinner';
 import { TextField } from '../../components/ui/TextField';
 import { customerKeys } from '../../features/customers/query-keys';
+import { Initial } from '../../components/ui/Avatar';
 import { QrBadge, StatusBadge } from '../../features/customers/StatusBadge';
 import { errorMessage } from '../../lib/errors';
 import { formatPhone, STATUS_LABELS } from '../../lib/format';
@@ -73,37 +75,42 @@ export function CustomersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Khách hàng</h1>
-        <Link to="/admin/users/create" className={buttonClasses('primary')}>
-          <Plus aria-hidden="true" className="size-4" />
-          Thêm khách hàng
-        </Link>
-      </div>
-
-      <Card className="grid gap-4 sm:grid-cols-[1fr_14rem]">
-        <div className="relative">
-          <TextField
-            label="Tìm kiếm"
-            type="search"
-            placeholder="Tên, email hoặc số điện thoại"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            className="pl-10"
-          />
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-3.5 left-3 size-4 text-fg-muted"
+      <PageHeader
+        title="Khách hàng"
+        actions={
+          <Link
+            to="/admin/users/create"
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-call px-5 font-black text-ink transition-[background-color,transform] hover:bg-call-hover active:scale-[0.97]"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            Thêm khách hàng
+          </Link>
+        }
+      >
+        <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_14rem]">
+          <div className="relative">
+            <TextField
+              label="Tìm kiếm"
+              type="search"
+              placeholder="Tên, email hoặc số điện thoại"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="pl-11"
+            />
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-4 left-4 size-4 text-[#4a5b67]"
+            />
+          </div>
+          <SelectField
+            label="Trạng thái"
+            placeholder="Tất cả"
+            options={STATUS_OPTIONS}
+            value={status}
+            onChange={(e) => updateParams({ status: e.target.value, page: 1 })}
           />
         </div>
-        <SelectField
-          label="Trạng thái"
-          placeholder="Tất cả"
-          options={STATUS_OPTIONS}
-          value={status}
-          onChange={(e) => updateParams({ status: e.target.value, page: 1 })}
-        />
-      </Card>
+      </PageHeader>
 
       {error ? (
         <div className="space-y-3">
@@ -143,10 +150,11 @@ export function CustomersPage() {
               <li key={c.id}>
                 <Link
                   to={`/admin/users/${c.id}`}
-                  className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-4 hover:bg-surface-muted"
+                  className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-4 transition-colors hover:bg-surface-muted"
                 >
+                  <Initial name={c.fullName} />
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="truncate font-medium">{c.fullName}</p>
+                    <p className="truncate text-lg font-extrabold">{c.fullName}</p>
                     <p className="truncate text-sm text-fg-muted">
                       {[c.email, formatPhone(c.phone)].filter(Boolean).join(' · ')}
                     </p>
@@ -162,10 +170,10 @@ export function CustomersPage() {
           </ul>
 
           {/* Desktop: table */}
-          <div className="hidden overflow-hidden rounded-2xl border border-border bg-surface md:block">
-            <table className="w-full text-left text-sm">
+          <div className="hidden md:block">
+            <table className="w-full text-left">
               <caption className="sr-only">Danh sách khách hàng</caption>
-              <thead className="bg-surface-muted text-fg-muted">
+              <thead className="border-b-2 border-border text-sm text-fg-muted">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">
                     Họ và tên
@@ -189,8 +197,16 @@ export function CustomersPage() {
               </thead>
               <tbody className="divide-y divide-border">
                 {data.items.map((c) => (
-                  <tr key={c.id} className="hover:bg-surface-muted/60">
-                    <td className="px-4 py-3 font-medium">{c.fullName}</td>
+                  <tr
+                    key={c.id}
+                    className="relative transition-colors focus-within:bg-surface-muted hover:bg-surface-muted"
+                  >
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <Initial name={c.fullName} />
+                        <span className="text-lg font-extrabold">{c.fullName}</span>
+                      </div>
+                    </td>
                     <td className="px-4 py-3 text-fg-muted">
                       <div>{c.email}</div>
                       <div>{formatPhone(c.phone)}</div>
@@ -205,7 +221,7 @@ export function CustomersPage() {
                     <td className="px-4 py-3 text-right">
                       <Link
                         to={`/admin/users/${c.id}`}
-                        className="font-medium text-primary hover:underline"
+                        className="font-extrabold text-accent-strong after:absolute after:inset-0 hover:underline"
                         aria-label={`Xem chi tiết ${c.fullName}`}
                       >
                         Xem

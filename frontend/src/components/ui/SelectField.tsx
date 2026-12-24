@@ -29,7 +29,7 @@ export function SelectField({
         <div className="relative">
           <select
             {...control}
-            className={cn(controlClasses, 'h-11 appearance-none pr-10', className)}
+            className={cn(controlClasses, 'h-12 appearance-none pr-10', className)}
             {...props}
           >
             {placeholder !== undefined && <option value="">{placeholder}</option>}

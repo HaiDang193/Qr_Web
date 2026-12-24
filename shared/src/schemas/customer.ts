@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { todayInTimeZone } from '../age.js';
-import { ACCOUNT_STATUSES, BLOOD_GROUPS, GENDERS } from '../constants.js';
+import { ACCOUNT_STATUSES, BLOOD_GROUPS, GENDERS, HIDEABLE_FIELDS } from '../constants.js';
 import { normalizeVietnamPhone } from '../phone.js';
 import { emailSchema, newPasswordSchema } from './auth.js';
 
@@ -180,3 +180,30 @@ export const listCustomersQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
 export type ListCustomersQuery = z.output<typeof listCustomersQuerySchema>;
+
+/** Customer: hide or show their public QR profile. */
+export const updateSharingSchema = z
+  .object({
+    paused: z.boolean({ error: 'Giá trị không hợp lệ' }),
+    /** Only used when pausing: turn sharing back on after this many hours; null = never. */
+    resumeAfterHours: z
+      .union([z.literal(24), z.literal(168)], { error: 'Thời gian không hợp lệ' })
+      .nullable()
+      .default(null),
+  })
+  .strict();
+export type UpdateSharing = z.output<typeof updateSharingSchema>;
+
+/** Customer: hide or show one field of their public QR profile. */
+export const updateFieldVisibilitySchema = z
+  .object({
+    field: z.enum(HIDEABLE_FIELDS, { error: 'Mục này không thể ẩn' }),
+    hidden: z.boolean({ error: 'Giá trị không hợp lệ' }),
+  })
+  .strict();
+export type UpdateFieldVisibility = z.output<typeof updateFieldVisibilitySchema>;
+
+/** Public QR page: the visitor tapped the family call button. */
+export const recordScanEventSchema = z
+  .object({ kind: z.literal('CALL_FAMILY', { error: 'Sự kiện không hợp lệ' }) })
+  .strict();

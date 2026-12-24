@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { Logo } from '../../components/ui/Logo';
+import { CprMetronome } from '../../features/emergency/CprMetronome';
 import { MedicalIcon } from '../../features/medical-content/icon-map';
 import { useMedicalConditions } from '../../features/medical-content/medical-content.storage';
 import { usePageTitle } from '../../lib/use-page-title';
@@ -39,17 +40,17 @@ export function FirstAidPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
-      <header className="border-b border-border/60 bg-surface/90 px-4 py-2.5 backdrop-blur-md">
+      <header className="on-brand bg-brand px-4 py-3">
         <div className="mx-auto flex max-w-2xl items-center justify-between">
           <button
             type="button"
             onClick={() => void navigate(-1)}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted transition hover:text-fg"
+            className="inline-flex min-h-11 items-center gap-1.5 font-bold text-fg-muted transition hover:text-fg"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
             <span>Quay lại cứu hộ</span>
           </button>
-          <Logo size="md" />
+          <Logo size="sm" tone="white" />
           <div className="w-16" /> {/* Spacer for visual balance */}
         </div>
       </header>
@@ -58,19 +59,19 @@ export function FirstAidPage() {
         <div className="mx-auto max-w-2xl space-y-6">
           {/* Personalized Emergency Alert Banner if person has an associated condition */}
           {assignedCondition && (
-            <div className="rounded-3xl border-2 border-danger/40 bg-danger-soft/20 p-5 shadow-sm">
+            <div className="animate-page-in rounded-[2rem] bg-danger-soft p-5 text-danger-soft-fg">
               <div className="flex items-start gap-3.5">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-danger text-white shadow-xs">
                   <HeartPulse aria-hidden="true" className="size-6" />
                 </span>
                 <div className="space-y-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-danger">
+                  <p className="text-sm font-extrabold">
                     Cẩm nang cấp cứu khẩn cấp cho người gặp nạn
                   </p>
-                  <h2 className="text-xl font-bold text-fg">
+                  <h2 className="text-2xl leading-tight font-black text-fg">
                     Tình trạng được chia sẻ: {assignedCondition.name}
                   </h2>
-                  <p className="text-xs text-fg-muted">{assignedCondition.description}</p>
+                  <p>{assignedCondition.description}</p>
                   <div className="pt-1.5 flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-danger px-2.5 py-0.5 text-xs font-semibold text-white">
                       Mức độ:{' '}
@@ -80,7 +81,7 @@ export function FirstAidPage() {
                           ? 'Cực kỳ nguy hiểm'
                           : 'Cần xử lý ngay'}
                     </span>
-                    <span className="text-xs text-fg-muted">
+                    <span className="text-sm">
                       Ưu tiên thực hiện theo các bước chuyên biệt dưới đây!
                     </span>
                   </div>
@@ -93,39 +94,39 @@ export function FirstAidPage() {
           <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
             <a
               href="tel:115"
-              className="flex flex-col items-center justify-center rounded-2xl border-2 border-danger bg-danger-soft/20 p-3 text-center transition hover:bg-danger-soft/40"
+              className="flex flex-col items-center justify-center rounded-3xl bg-emergency p-3 text-center text-white transition hover:bg-emergency-hover active:scale-[0.97]"
             >
-              <Phone aria-hidden="true" className="size-5 text-danger" />
-              <span className="mt-1 text-base font-bold text-danger">115</span>
-              <span className="text-[11px] font-medium text-fg-muted">Cấp cứu y tế</span>
+              <Phone aria-hidden="true" className="size-5" />
+              <span className="mt-1 text-2xl leading-tight font-black">115</span>
+              <span className="text-sm font-bold">Cấp cứu y tế</span>
             </a>
             <a
               href="tel:114"
-              className="flex flex-col items-center justify-center rounded-2xl border border-border bg-surface p-3 text-center transition hover:bg-surface-muted"
+              className="flex flex-col items-center justify-center rounded-3xl bg-surface-muted p-3 text-center transition hover:bg-primary-soft active:scale-[0.97]"
             >
               <Phone aria-hidden="true" className="size-5 text-primary" />
-              <span className="mt-1 text-base font-bold text-fg">114</span>
-              <span className="text-[11px] font-medium text-fg-muted">Cứu hộ cứu nạn</span>
+              <span className="mt-1 text-2xl leading-tight font-black text-fg">114</span>
+              <span className="text-sm font-bold text-fg-muted">Cứu hộ cứu nạn</span>
             </a>
             <a
               href="tel:113"
-              className="flex flex-col items-center justify-center rounded-2xl border border-border bg-surface p-3 text-center transition hover:bg-surface-muted"
+              className="flex flex-col items-center justify-center rounded-3xl bg-surface-muted p-3 text-center transition hover:bg-primary-soft active:scale-[0.97]"
             >
               <Phone aria-hidden="true" className="size-5 text-fg-muted" />
-              <span className="mt-1 text-base font-bold text-fg">113</span>
-              <span className="text-[11px] font-medium text-fg-muted">Công an</span>
+              <span className="mt-1 text-2xl leading-tight font-black text-fg">113</span>
+              <span className="text-sm font-bold text-fg-muted">Công an</span>
             </a>
           </div>
+
+          <CprMetronome />
 
           {/* Medical Condition Switcher Tabs */}
           {/* Conditions tabs */}
           {conditions.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                  Chọn cẩm nang theo loại bệnh:
-                </p>
-                <span className="text-xs text-fg-muted">{conditions.length} danh mục y tế</span>
+                <p className="text-lg font-black">Chọn cẩm nang theo loại bệnh:</p>
+                <span className="shrink-0 text-sm text-fg-muted">{conditions.length} mục</span>
               </div>
               <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
                 {conditions.map((cond) => {
@@ -135,17 +136,18 @@ export function FirstAidPage() {
                       key={cond.id}
                       type="button"
                       onClick={() => setUserSelectedId(cond.id)}
-                      className={`inline-flex shrink-0 items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold transition ${
+                      aria-pressed={isSelected}
+                      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-extrabold transition-colors ${
                         isSelected
-                          ? 'bg-primary text-primary-fg shadow-sm'
+                          ? 'bg-call text-ink'
                           : 'border border-border bg-surface text-fg hover:bg-surface-muted'
                       }`}
                     >
                       <MedicalIcon name={cond.icon} className="size-4 shrink-0" />
                       <span>{cond.name}</span>
                       <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] ${
-                          isSelected ? 'bg-white/20 text-white' : 'bg-surface-muted text-fg-muted'
+                        className={`rounded-full px-1.5 py-0.5 text-xs ${
+                          isSelected ? 'bg-ink/10' : 'bg-surface-muted text-fg-muted'
                         }`}
                       >
                         {cond.topics.length} bài
@@ -159,14 +161,16 @@ export function FirstAidPage() {
 
           {/* Active Condition Header Banner */}
           {activeCondition && (
-            <div className="rounded-3xl border border-primary/20 bg-primary-soft/30 p-5">
+            <div key={activeCondition.id} className="animate-page-in">
               <div className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-fg">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary-soft-fg">
                   <MedicalIcon name={activeCondition.icon} className="size-5" />
                 </span>
                 <div>
-                  <h1 className="text-lg font-bold text-fg">{activeCondition.name}</h1>
-                  <p className="text-xs text-fg-muted">{activeCondition.description}</p>
+                  <h1 className="text-2xl leading-tight font-black text-fg">
+                    {activeCondition.name}
+                  </h1>
+                  <p className="text-fg-muted">{activeCondition.description}</p>
                 </div>
               </div>
             </div>
@@ -198,20 +202,20 @@ export function FirstAidPage() {
               return (
                 <section
                   key={topic.id}
-                  className="overflow-hidden rounded-3xl border border-border bg-surface p-6 shadow-sm space-y-4"
+                  className="animate-page-in space-y-4 overflow-hidden rounded-[2rem] border border-border bg-surface p-5 sm:p-6"
                 >
-                  <div className="flex items-center justify-between border-b border-border pb-4">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+                    <div className="flex min-w-0 flex-1 basis-56 items-start gap-3">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary-soft-fg">
                         <MedicalIcon name={topic.icon} className="size-5" />
                       </span>
                       <div>
-                        <h2 className="text-lg font-bold text-fg">{topic.title}</h2>
-                        <p className="text-xs text-fg-muted">{topic.summary}</p>
+                        <h2 className="text-xl leading-tight font-black text-fg">{topic.title}</h2>
+                        <p className="text-fg-muted">{topic.summary}</p>
                       </div>
                     </div>
                     {topic.priorityBadge && (
-                      <span className="rounded-full bg-danger-soft px-2.5 py-1 text-xs font-semibold text-danger">
+                      <span className="rounded-full bg-danger-soft px-3 py-1 text-sm font-bold whitespace-nowrap text-danger-soft-fg">
                         {topic.priorityBadge}
                       </span>
                     )}
@@ -219,20 +223,18 @@ export function FirstAidPage() {
 
                   {/* Red warning alert */}
                   {topic.warning && (
-                    <div className="flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger-soft/30 p-3.5 text-xs text-danger font-medium leading-relaxed">
+                    <div className="flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger-soft/30 p-4 font-bold text-danger-soft-fg leading-relaxed">
                       <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
                       <span>{topic.warning}</span>
                     </div>
                   )}
 
                   {/* Steps */}
-                  <div className="space-y-3 text-sm">
+                  <div className="divide-y divide-border">
                     {topic.steps.map((step, idx) => (
-                      <div key={idx} className="rounded-xl bg-surface-muted p-3">
-                        <p className="font-semibold text-primary">{step.title}:</p>
-                        <p className="text-xs text-fg-muted mt-0.5 leading-relaxed">
-                          {step.detail}
-                        </p>
+                      <div key={idx} className="py-3 first:pt-0">
+                        <p className="text-lg font-extrabold">{step.title}:</p>
+                        <p className="mt-0.5 leading-relaxed text-fg-muted">{step.detail}</p>
                       </div>
                     ))}
                   </div>
@@ -242,12 +244,12 @@ export function FirstAidPage() {
                     (topic.donts && topic.donts.length > 0)) && (
                     <div className="grid gap-3 pt-2 sm:grid-cols-2">
                       {topic.dos && topic.dos.length > 0 && (
-                        <div className="space-y-1.5 rounded-2xl border border-success/20 bg-success-soft/20 p-3 text-xs">
-                          <span className="font-semibold text-success flex items-center gap-1.5">
-                            <CheckCircle2 aria-hidden="true" className="size-3.5" />
+                        <div className="space-y-1.5 rounded-2xl bg-success-soft p-4 text-success-soft-fg">
+                          <span className="font-black flex items-center gap-1.5">
+                            <CheckCircle2 aria-hidden="true" className="size-5" />
                             Nên làm:
                           </span>
-                          <ul className="space-y-1 pl-1 text-fg-muted">
+                          <ul className="space-y-1 pl-1">
                             {topic.dos.map((d, i) => (
                               <li key={i} className="leading-relaxed">
                                 • {d}
@@ -258,12 +260,12 @@ export function FirstAidPage() {
                       )}
 
                       {topic.donts && topic.donts.length > 0 && (
-                        <div className="space-y-1.5 rounded-2xl border border-danger/20 bg-danger-soft/20 p-3 text-xs">
-                          <span className="font-semibold text-danger flex items-center gap-1.5">
-                            <XCircle aria-hidden="true" className="size-3.5" />
+                        <div className="space-y-1.5 rounded-2xl bg-danger-soft p-4 text-danger-soft-fg">
+                          <span className="font-black flex items-center gap-1.5">
+                            <XCircle aria-hidden="true" className="size-5" />
                             Tuyệt đối không làm:
                           </span>
-                          <ul className="space-y-1 pl-1 text-fg-muted">
+                          <ul className="space-y-1 pl-1">
                             {topic.donts.map((d, i) => (
                               <li key={i} className="leading-relaxed">
                                 • {d}
@@ -280,7 +282,7 @@ export function FirstAidPage() {
           )}
 
           {/* Footer Disclaimer Reminder */}
-          <div className="flex items-start gap-3 rounded-2xl bg-surface-muted p-4 text-xs text-fg-muted">
+          <div className="flex items-start gap-3 rounded-2xl bg-surface-muted p-4 text-sm text-fg-muted">
             <ShieldAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-fg-muted" />
             <p>
               Nội dung biên soạn dựa trên khuyến cáo sơ cứu chuẩn quốc tế của Hội Chữ thập đỏ. Hãy

@@ -12,5 +12,8 @@ export function createMeRouter(): Router {
   router.get('/profile', customers.ownProfile);
   router.put('/profile', customers.updateOwnProfile);
   router.get('/avatar', avatars.showOwn);
+  router.put('/sharing', customers.updateOwnSharing);
+  router.put('/field-visibility', customers.updateOwnFieldVisibility);
+  router.get('/scans', customers.ownScanHistory);
   return router;
 }

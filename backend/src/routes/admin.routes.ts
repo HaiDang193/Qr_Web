@@ -20,6 +20,7 @@ export function createAdminRouter(limiters: RateLimiters): Router {
   router.get('/users/:id', customers.detail);
   router.put('/users/:id', customers.update);
   router.patch('/users/:id/status', customers.setStatus);
+  router.put('/users/:id/field-visibility', customers.updateFieldVisibility);
   router.post('/users/:id/reset-password', limiters.sensitive, customers.resetPassword);
 
   // Avatars can only ever be changed here, by an admin.

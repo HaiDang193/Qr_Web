@@ -23,9 +23,11 @@ export function RouteErrorPage() {
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 p-4 text-center">
-      <Logo />
+      <span className="rounded-full bg-brand px-6 py-3">
+        <Logo tone="white" />
+      </span>
       <div role="alert" className="max-w-md space-y-2">
-        <h1 className="text-2xl font-semibold">
+        <h1 className="text-3xl font-black">
           {stale ? 'Ứng dụng vừa được cập nhật' : 'Đã có lỗi xảy ra'}
         </h1>
         <p className="text-fg-muted">

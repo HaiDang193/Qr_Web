@@ -53,14 +53,17 @@ Rà soát lần cuối: Milestone 12.
 
 ## Riêng tư & QR công khai
 
-| Yêu cầu                          | Triển khai                                            | Kiểm tra                                              |
-| -------------------------------- | ----------------------------------------------------- | ----------------------------------------------------- |
-| QR không chứa dữ liệu cá nhân    | Chỉ URL + token 128-bit ngẫu nhiên                    | `qr.test.ts` giải mã ngược ảnh QR                     |
-| Whitelist trường công khai       | `PublicProfile` dựng từng trường                      | `public-qr.test.ts` (so khớp chính xác danh sách key) |
-| QR cũ/bị khóa không lộ thông tin | Kiểm tra QR `ACTIVE` + tài khoản `ACTIVE` + đã đồng ý | `public-qr.test.ts`, thử thực tế                      |
-| Không phân biệt lý do lỗi        | Một response 404 duy nhất                             | `public-qr.test.ts`                                   |
-| Không bị index / cache           | `noindex`, `X-Robots-Tag`, `no-store`, `no-referrer`  | `public-qr.test.ts`                                   |
-| Đồng ý công khai                 | Bắt buộc khi tạo; không có đồng ý → không hiển thị    | `customers.test.ts`, `public-qr.test.ts`              |
+| Yêu cầu                          | Triển khai                                             | Kiểm tra                                              |
+| -------------------------------- | ------------------------------------------------------ | ----------------------------------------------------- |
+| QR không chứa dữ liệu cá nhân    | Chỉ URL + token 128-bit ngẫu nhiên                     | `qr.test.ts` giải mã ngược ảnh QR                     |
+| Whitelist trường công khai       | `PublicProfile` dựng từng trường                       | `public-qr.test.ts` (so khớp chính xác danh sách key) |
+| QR cũ/bị khóa không lộ thông tin | Kiểm tra QR `ACTIVE` + tài khoản `ACTIVE` + đã đồng ý  | `public-qr.test.ts`, thử thực tế                      |
+| Không phân biệt lý do lỗi        | Một response 404 duy nhất                              | `public-qr.test.ts`                                   |
+| Không bị index / cache           | `noindex`, `X-Robots-Tag`, `no-store`, `no-referrer`   | `public-qr.test.ts`                                   |
+| Đồng ý công khai                 | Bắt buộc khi tạo; không có đồng ý → không hiển thị     | `customers.test.ts`, `public-qr.test.ts`              |
+| Tạm ẩn khi mất áo                | Chủ áo tự tắt; chỉ còn số 115/113, ảnh 404             | `scan-history.test.ts`, e2e `sharing-and-scans`       |
+| Ẩn từng mục                      | Chủ áo hoặc admin chọn; lọc ở server, ảnh 404          | `field-visibility.test.ts`, e2e `sharing-and-scans`   |
+| Lịch sử quét tối thiểu           | Chỉ thời gian + loại; không IP/vị trí; xóa sau 90 ngày | `scan-history.test.ts` (kiểm tra cột của bảng)        |
 
 ## Log & bí mật
 

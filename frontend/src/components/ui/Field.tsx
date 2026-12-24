@@ -29,7 +29,7 @@ export function Field({ label, error, hint, required, id, children }: FieldProps
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={controlId} className="block text-sm font-medium text-fg">
+      <label htmlFor={controlId} className="block text-sm font-bold text-fg">
         {label}
         {required && (
           <span aria-hidden="true" className="text-danger">
@@ -59,6 +59,6 @@ export function Field({ label, error, hint, required, id, children }: FieldProps
 }
 
 export const controlClasses =
-  'block w-full rounded-lg border border-border bg-surface px-3 text-base text-fg ' +
-  'placeholder:text-fg-muted/70 transition-colors ' +
-  'focus-visible:border-primary aria-[invalid=true]:border-danger disabled:opacity-60';
+  'block w-full rounded-xl border-2 border-border bg-surface px-4 text-base text-fg ' +
+  'placeholder:text-fg-muted/70 transition-colors hover:border-accent/60 ' +
+  'focus-visible:border-accent aria-[invalid=true]:border-danger disabled:opacity-60';

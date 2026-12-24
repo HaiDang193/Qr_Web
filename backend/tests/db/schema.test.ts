@@ -30,6 +30,7 @@ describe('database schema', () => {
       'customer_profiles',
       'otp_verifications',
       'qr_codes',
+      'qr_scan_events',
       'refresh_tokens',
       'users',
     ]);

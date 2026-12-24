@@ -1,4 +1,12 @@
-import type { AccountStatus, BloodGroup, Gender, QrStatus, UserRole } from './constants.js';
+import type {
+  AccountStatus,
+  BloodGroup,
+  Gender,
+  HideableField,
+  QrStatus,
+  ScanEventKind,
+  UserRole,
+} from './constants.js';
 
 /** The signed-in account as returned by the auth endpoints. Never contains credentials. */
 export interface AuthUser {
@@ -38,17 +46,18 @@ export interface CustomerProfileView {
 /**
  * Everything a person scanning a QR code may see — an explicit whitelist (spec §20).
  * No ids, login email/phone, account status or anything else ever leaves through this type.
+ * A field the owner hid is null (or absent), exactly like one that was never filled in.
  */
 export interface PublicProfile {
   /** Only present when explicitly selected for this profile. */
   publicConditionId?: string;
   fullName: string;
-  dateOfBirth: string;
-  age: number;
-  gender: Gender;
+  dateOfBirth: string | null;
+  age: number | null;
+  gender: Gender | null;
   address: string | null;
   familyPhone: string;
-  bloodGroup: BloodGroup;
+  bloodGroup: BloodGroup | null;
   weightKg: number | null;
   heightCm: number | null;
   avatarUrl: string | null;
@@ -101,12 +110,65 @@ export interface CustomerDetail {
   account: CustomerAccountView;
   profile: CustomerProfileView;
   qr: QrCodeView | null;
+  /** The owner may hide their public page; admins see it to explain an "empty" scan. */
+  sharing: SharingState;
+  hiddenFields: HideableField[];
+}
+
+/** Whether the public QR page currently shows the profile. */
+export interface SharingState {
+  /** True while the owner has hidden their public profile. */
+  paused: boolean;
+  /** When a pause ends by itself; null while sharing or for a pause without an end. */
+  pausedUntil: string | null;
 }
 
 /** What a customer sees about themselves. */
 export interface OwnProfile {
   account: { email: string | null; phone: string | null };
   profile: CustomerProfileView;
+  sharing: SharingState;
+  /** Fields the owner chose not to show on the public page. */
+  hiddenFields: HideableField[];
+}
+
+export interface ScanEventView {
+  at: string;
+  kind: ScanEventKind;
+}
+
+/** The owner's own scan history: counts and the most recent events, newest first. */
+export interface ScanHistory {
+  last7Days: number;
+  recent: ScanEventView[];
+}
+
+/**
+ * Result of opening a public QR link. `paused` means the code is valid but its owner has
+ * temporarily hidden the profile; `profile` is then null.
+ */
+export interface PublicQrResult {
+  paused: boolean;
+  profile: PublicProfile | null;
+}
+
+/** A count for one calendar day (YYYY-MM-DD, Vietnam time). */
+export interface DailyCount {
+  date: string;
+  count: number;
+}
+
+/** A count for one calendar month (YYYY-MM, Vietnam time). */
+export interface MonthlyCount {
+  month: string;
+  count: number;
+}
+
+export interface DashboardTrends {
+  /** The last 30 days, oldest first, days without scans included as 0. */
+  scansByDay: DailyCount[];
+  /** The last 12 months including the current one, oldest first. */
+  newCustomersByMonth: MonthlyCount[];
 }
 
 export interface Paginated<T> {
@@ -119,6 +181,7 @@ export interface Paginated<T> {
 export interface DashboardData {
   stats: DashboardStats;
   recentCustomers: CustomerSummary[];
+  trends: DashboardTrends;
 }
 
 export interface ApiSuccess<T> {

@@ -2,22 +2,25 @@ import {
   createCustomerSchema,
   listCustomersQuerySchema,
   updateCustomerSchema,
+  updateFieldVisibilitySchema,
   updateOwnProfileSchema,
+  updateSharingSchema,
   updateStatusSchema,
 } from '@qrcare/shared';
 import type { Request, Response } from 'express';
 import { getAuth } from '../middleware/authenticate.js';
 import { parseInput } from '../middleware/validate.js';
 import * as customers from '../services/customer.service.js';
-import { getDashboardStats } from '../services/dashboard.service.js';
+import { getDashboardStats, getDashboardTrends } from '../services/dashboard.service.js';
 import { customerId } from './params.js';
 
 export async function dashboard(_req: Request, res: Response) {
-  const [stats, recentCustomers] = await Promise.all([
+  const [stats, recentCustomers, trends] = await Promise.all([
     getDashboardStats(),
     customers.recentCustomers(),
+    getDashboardTrends(),
   ]);
-  res.json({ success: true, data: { stats, recentCustomers } });
+  res.json({ success: true, data: { stats, recentCustomers, trends } });
 }
 
 export async function list(req: Request, res: Response) {
@@ -65,4 +68,26 @@ export async function updateOwnProfile(req: Request, res: Response) {
   const input = parseInput(updateOwnProfileSchema, req.body);
   const profile = await customers.updateOwnProfile(getAuth(req).userId, input);
   res.json({ success: true, data: profile });
+}
+
+export async function updateOwnSharing(req: Request, res: Response) {
+  const input = parseInput(updateSharingSchema, req.body);
+  res.json({ success: true, data: await customers.updateSharing(getAuth(req).userId, input) });
+}
+
+export async function updateOwnFieldVisibility(req: Request, res: Response) {
+  const input = parseInput(updateFieldVisibilitySchema, req.body);
+  const { userId } = getAuth(req);
+  res.json({ success: true, data: await customers.updateFieldVisibility(userId, userId, input) });
+}
+
+export async function updateFieldVisibility(req: Request, res: Response) {
+  const id = customerId(req);
+  const input = parseInput(updateFieldVisibilitySchema, req.body);
+  const data = await customers.updateFieldVisibility(getAuth(req).userId, id, input);
+  res.json({ success: true, data });
+}
+
+export async function ownScanHistory(req: Request, res: Response) {
+  res.json({ success: true, data: await customers.getScanHistory(getAuth(req).userId) });
 }

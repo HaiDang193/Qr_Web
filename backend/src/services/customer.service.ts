@@ -5,11 +5,16 @@ import {
   type CustomerDetail,
   type CustomerProfileView,
   type CustomerSummary,
+  type HideableField,
   type ListCustomersQuery,
   type OwnProfile,
   type Paginated,
   type ProfileFields,
+  type ScanHistory,
+  type SharingState,
   type UpdateCustomer,
+  type UpdateFieldVisibility,
+  type UpdateSharing,
 } from '@qrcare/shared';
 import { db } from '../db/client.js';
 import type { CustomerProfile, QrCode } from '../db/schema.js';
@@ -17,12 +22,14 @@ import {
   findCustomerById,
   insertCustomer,
   listCustomers,
+  setFieldHidden,
   updateCustomerProfile,
   updateCustomerUser,
   type CustomerListRow,
   type CustomerRecord,
 } from '../repositories/customer.repository.js';
 import { findActiveQr } from '../repositories/qr.repository.js';
+import { countScansSince, recentScanEvents } from '../repositories/scan.repository.js';
 import { revokeAllSessionsForUser } from '../repositories/session.repository.js';
 import { updatePassword } from '../repositories/user.repository.js';
 import { AppError } from '../utils/app-error.js';
@@ -31,6 +38,7 @@ import { generateTemporaryPassword, hashPassword } from '../utils/password.js';
 import { uniqueViolationConstraint } from '../utils/pg-errors.js';
 import { changedFields, recordAudit } from './audit.service.js';
 import { issueQr, toQrView } from './qr.service.js';
+import { isSharingPaused, toSharingState } from './sharing.js';
 
 // ---------------------------------------------------------------------------------------
 // Mapping: every response is built field by field, so a new database column can never leak
@@ -87,6 +95,8 @@ function toDetail({ user, profile }: CustomerRecord, qr: QrCode | undefined): Cu
     },
     profile: toProfileView(profile),
     qr: qr ? toQrView(qr) : null,
+    sharing: toSharingState(profile),
+    hiddenFields: profile.publicHiddenFields,
   };
 }
 
@@ -269,7 +279,83 @@ export async function resetCustomerPassword(
 
 export async function getOwnProfile(userId: string): Promise<OwnProfile> {
   const { user, profile } = await requireCustomer(userId);
-  return { account: { email: user.email, phone: user.phone }, profile: toProfileView(profile) };
+  return {
+    account: { email: user.email, phone: user.phone },
+    profile: toProfileView(profile),
+    sharing: toSharingState(profile),
+    hiddenFields: profile.publicHiddenFields,
+  };
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/** Hides or shows the owner's public QR page; every change is audited. */
+export async function updateSharing(userId: string, input: UpdateSharing): Promise<SharingState> {
+  const { profile } = await requireCustomer(userId);
+  const now = new Date();
+  const values = input.paused
+    ? {
+        publicPausedAt: now,
+        publicPausedUntil: input.resumeAfterHours
+          ? new Date(now.getTime() + input.resumeAfterHours * HOUR_MS)
+          : null,
+      }
+    : { publicPausedAt: null, publicPausedUntil: null };
+
+  await db.transaction(async (tx) => {
+    await updateCustomerProfile(userId, values, tx);
+    await recordAudit(
+      {
+        actorUserId: userId,
+        action: input.paused ? 'PUBLIC_SHARING_PAUSED' : 'PUBLIC_SHARING_RESUMED',
+        targetUserId: userId,
+        metadata: {
+          wasPaused: isSharingPaused(profile, now),
+          ...(input.paused ? { resumeAfterHours: input.resumeAfterHours } : {}),
+        },
+      },
+      tx,
+    );
+  });
+  return toSharingState(values, now);
+}
+
+/**
+ * Hides or shows one field of a customer's public QR page. The owner and admins share one
+ * setting, so the latest change wins; the audit log records who made it.
+ */
+export async function updateFieldVisibility(
+  actorUserId: string,
+  userId: string,
+  { field, hidden }: UpdateFieldVisibility,
+): Promise<{ hiddenFields: HideableField[] }> {
+  await requireCustomer(userId);
+  const hiddenFields = await db.transaction(async (tx) => {
+    const next = await setFieldHidden(userId, field, hidden, tx);
+    await recordAudit(
+      {
+        actorUserId,
+        action: hidden ? 'PUBLIC_FIELD_HIDDEN' : 'PUBLIC_FIELD_SHOWN',
+        targetUserId: userId,
+        metadata: { field },
+      },
+      tx,
+    );
+    return next;
+  });
+  return { hiddenFields };
+}
+
+const DAY_MS = 24 * HOUR_MS;
+const SCAN_HISTORY_LIMIT = 20;
+
+export async function getScanHistory(userId: string): Promise<ScanHistory> {
+  await requireCustomer(userId);
+  const [last7Days, recent] = await Promise.all([
+    countScansSince(userId, new Date(Date.now() - 7 * DAY_MS)),
+    recentScanEvents(userId, SCAN_HISTORY_LIMIT),
+  ]);
+  return { last7Days, recent };
 }
 
 export async function updateOwnProfile(userId: string, input: ProfileFields): Promise<OwnProfile> {

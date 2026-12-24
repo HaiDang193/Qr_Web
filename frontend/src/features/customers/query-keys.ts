@@ -6,4 +6,5 @@ export const customerKeys = {
   qr: (id: string) => ['admin', 'customer', id, 'qr'] as const,
   dashboard: ['admin', 'dashboard'] as const,
   ownProfile: ['me', 'profile'] as const,
+  ownScans: ['me', 'scans'] as const,
 };

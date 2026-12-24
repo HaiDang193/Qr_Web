@@ -10,50 +10,69 @@
  */
 :root {
   color-scheme: light;
-  --bg: #daf0f8;
+  /* Brand: navy #183B56, teal #20B2A6, white, ink #16293A. */
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-muted: #f1f8fb;
-  --border: #c8e4ef;
-  --fg: #102638;
-  --fg-muted: #3d586e;
-  --primary: #15a892;
-  --primary-hover: #118e7b;
+  --surface-muted: #eef5f5;
+  --border: #d3dde2;
+  --fg: #16293a;
+  --fg-muted: #4a5b67;
+  --primary: #183b56;
+  --primary-hover: #0f2a3f;
   --primary-fg: #ffffff;
-  --primary-soft: #d5f5ee;
-  --primary-soft-fg: #0d5c50;
-  --danger: #b91c1c;
-  --danger-soft: #fee2e2;
-  --danger-soft-fg: #7f1d1d;
+  --primary-soft: #d2efec;
+  --primary-soft-fg: #0b4f49;
+  /* Teal for icons and decoration; accent-strong is the teal that is dark enough for text. */
+  --accent: #20b2a6;
+  --accent-strong: #0f6b64;
+  /* Navy fields behind page titles; see .on-brand for the colours used on top of them. */
+  --brand: #183b56;
+  --danger: #c8372d;
+  --danger-soft: #fbe3e0;
+  --danger-soft-fg: #8a2a22;
+  /* Emergency call buttons keep the same red with white text in both themes. */
+  --emergency: #c8372d;
+  --emergency-hover: #ab2c23;
   --success: #15803d;
-  --success-soft: #dcfce7;
-  --success-soft-fg: #14532d;
-  --warning-soft: #fef3c7;
-  --warning-soft-fg: #78350f;
-  --ring: #15a892;
+  --success-soft: #d2efec;
+  --success-soft-fg: #0b4f49;
+  --warning-soft: #ffe9ae;
+  --warning-soft-fg: #5c4200;
+  --warning-border: #f2cf6e;
+  --ring: #0f7c73;
+  --shadow-color: rgb(24 59 86 / 0.08);
 }
 
 .dark {
   color-scheme: dark;
-  --bg: #091724;
-  --surface: #0f2030;
-  --surface-muted: #152c40;
-  --border: #1e3c54;
-  --fg: #e2eef7;
-  --fg-muted: #91a8bc;
-  --primary: #22cbb2;
-  --primary-hover: #4de2cb;
-  --primary-fg: #052622;
-  --primary-soft: #0e3b34;
-  --primary-soft-fg: #97f5e5;
-  --danger: #f87171;
-  --danger-soft: #3f1518;
-  --danger-soft-fg: #fecaca;
+  --bg: #0f1e2b;
+  --surface: #16293a;
+  --surface-muted: #1d3447;
+  --border: #2a4459;
+  --fg: #eef2f1;
+  --fg-muted: #b4c0c8;
+  /* Navy buttons would vanish on a navy page: teal takes over as the primary colour. */
+  --primary: #2cc1b4;
+  --primary-hover: #5ad6cb;
+  --primary-fg: #0b2422;
+  --primary-soft: #133a45;
+  --primary-soft-fg: #a8eee7;
+  --accent: #3ccabd;
+  --accent-strong: #4fd1c5;
+  --brand: #122f45;
+  --danger: #f2766b;
+  --danger-soft: #3a1e1e;
+  --danger-soft-fg: #f4a7a0;
+  --emergency: #c8372d;
+  --emergency-hover: #d9483e;
   --success: #4ade80;
-  --success-soft: #0f2e1a;
-  --success-soft-fg: #bbf7d0;
-  --warning-soft: #3a2a0a;
-  --warning-soft-fg: #fde68a;
-  --ring: #22cbb2;
+  --success-soft: #133a45;
+  --success-soft-fg: #a8eee7;
+  --warning-soft: #33290c;
+  --warning-soft-fg: #f6de9a;
+  --warning-border: #7a6220;
+  --ring: #4fd1c5;
+  --shadow-color: rgb(0 0 0 / 0.3);
 }
 
 /* Paper is white: always print with the light palette, even in dark mode. */
@@ -68,8 +87,12 @@
     --surface: #ffffff;
     --surface-muted: #f1f5f9;
     --border: #dde3ea;
-    --fg: #0f172a;
-    --fg-muted: #475569;
+    --fg: #252b2f;
+    --fg-muted: #4d565c;
+    --primary: #183b56;
+    --primary-fg: #ffffff;
+    --primary-soft: #d2efec;
+    --primary-soft-fg: #0b4f49;
   }
 }
 
@@ -88,6 +111,18 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-danger-soft-fg: var(--danger-soft-fg);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-brand: var(--brand);
+  /* Same in both themes: dark ink on bright teal and amber always reads well. */
+  --color-call: #20b2a6;
+  --color-call-hover: #3ccabd;
+  --color-ink: #0f2a3f;
+  --color-highlight: #ffd97a;
+  --color-highlight-fg: #3a2a00;
+  --color-emergency: var(--emergency);
+  --color-emergency-hover: var(--emergency-hover);
+  --color-warning-border: var(--warning-border);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-success-soft-fg: var(--success-soft-fg);
@@ -95,34 +130,144 @@
   --color-warning-soft-fg: var(--warning-soft-fg);
   --color-ring: var(--ring);
   --font-sans:
-    ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+    'Nunito Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'Noto Sans', sans-serif;
+  --shadow-soft: 0 6px 24px var(--shadow-color);
+
+  /* Motion: short, purposeful, and switched off by prefers-reduced-motion below. */
+  --animate-page-in: page-in 280ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-rise: page-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-wheel: wheel 1.5s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+  --animate-roll-in: roll-in 1.5s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+  --animate-grow: grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-phone-in: phone-in 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-scan-beam: scan-beam 2.4s ease-in-out 3;
+  --animate-sos-ring: sos-ring 1.2s ease-out 900ms 2;
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* The ring around the photo rolls in like the wheel in the Anmove logo. */
+  @keyframes wheel {
+    from {
+      transform: rotate(-300deg);
+    }
+  }
+
+  @keyframes roll-in {
+    from {
+      transform: translateX(-16rem);
+    }
+  }
+
+  @keyframes grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  @keyframes phone-in {
+    from {
+      transform: translate(160px, 120px) rotate(18deg);
+    }
+  }
+
+  @keyframes scan-beam {
+    0%,
+    100% {
+      transform: translateY(-58px);
+    }
+    50% {
+      transform: translateY(58px);
+    }
+  }
+
+  /* Draws the eye to the emergency button twice, then stops: constant pulsing alarms people. */
+  @keyframes sos-ring {
+    from {
+      box-shadow: 0 0 0 0 rgb(200 55 45 / 0.55);
+    }
+    to {
+      box-shadow: 0 0 0 16px rgb(200 55 45 / 0);
+    }
+  }
+}
+
+/*
+ * Content placed on a navy field. Re-pointing the tokens lets every shared component
+ * (buttons, badges, toggles, focus ring) adapt without its own variant.
+ */
+@utility on-brand {
+  color-scheme: dark;
+  --surface: var(--brand);
+  --surface-muted: #285270;
+  --border: #5b7a91;
+  --fg: #ffffff;
+  --fg-muted: #dbe6ec;
+  --primary: #ffffff;
+  --primary-hover: #dbe6ec;
+  --primary-fg: #183b56;
+  --accent-strong: #a8eee7;
+  --danger: #ffb4ac;
+  --ring: #ffd97a;
+  color: var(--fg);
+
+  /* Fields stay white on navy so they are easy to find. */
+  & :is(input, select) {
+    color-scheme: light;
+    border-color: #ffffff;
+    background-color: #ffffff;
+    color: #16293a;
+  }
+
+  & select + svg {
+    color: #4a5b67;
+  }
+
+  & input::placeholder {
+    color: #4a5b67;
+  }
+}
+
+/* Page content slides in; the navy title field stays put so no gap flashes above it. */
+.page-enter > * > :not(header) {
+  animation: var(--animate-page-in);
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
     min-height: 100%;
+    /* 17px body text: easier to read for older wearers and their families. */
+    font-size: 106.25%;
   }
 
   body {
-    @apply font-sans text-fg antialiased;
-    background-color: #bce5eb;
-    background-image: linear-gradient(135deg, #ecf4e7 0%, #bbe4ea 32%, #bce5eb 60%, #81d4ee 100%);
-    background-attachment: fixed;
-    background-repeat: no-repeat;
+    @apply bg-bg font-sans text-fg antialiased;
     min-height: 100dvh;
-  }
-
-  .dark body {
-    background-color: #091724;
-    background-image: linear-gradient(135deg, #0e2738 0%, #0d2535 40%, #071724 100%);
-    background-attachment: fixed;
-    background-repeat: no-repeat;
-  }
-
-  /* Keep full visibility of the gradient background across page containers */
-  .bg-bg {
-    background-color: transparent !important;
+    transition:
+      background-color 250ms ease,
+      color 250ms ease;
   }
 
   /* A clearly visible keyboard focus indicator everywhere. */
@@ -135,6 +280,8 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
   }

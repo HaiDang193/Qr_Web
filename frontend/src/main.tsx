@@ -5,6 +5,8 @@ import { AppProviders } from './app/AppProviders';
 import { createQueryClient } from './app/query-client';
 import { routes } from './app/routes';
 import { initMedicalContentSync } from './features/medical-content/medical-content.storage';
+// Self-hosted (the Content-Security-Policy only allows fonts from our own origin).
+import '@fontsource-variable/nunito';
 import './styles/index.css';
 
 void initMedicalContentSync();

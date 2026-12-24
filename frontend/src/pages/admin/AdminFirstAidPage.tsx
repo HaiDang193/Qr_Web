@@ -1,4 +1,7 @@
+import { Link } from 'react-router';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { BackLink } from '../../components/ui/BackLink';
+import { buttonClasses } from '../../components/ui/button-classes';
 import { AdminFirstAidCard } from '../../features/medical-content/AdminFirstAidCard';
 import { usePageTitle } from '../../lib/use-page-title';
 
@@ -7,21 +10,18 @@ export function AdminFirstAidPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink to="/admin">Quay lại Tổng quan</BackLink>
-        <div className="mt-3">
-          <h1 className="text-2xl font-semibold text-fg">Quản lý Cẩm nang sơ cứu theo bệnh lý</h1>
-          <p className="mt-1 text-sm text-fg-muted">
-            Quản lý danh sách các bệnh lý (tim mạch, động kinh, hen suyễn, đái tháo đường, đột
-            quỵ...) và toàn bộ cẩm nang sơ cứu cấp cứu chuyên sâu cho từng loại bệnh. Khách hàng có
-            thể chọn bệnh đi kèm trong hồ sơ và người quét mã QR sẽ được hướng dẫn sơ cứu đúng bệnh.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        back={<BackLink to="/admin">Quay lại Tổng quan</BackLink>}
+        title="Quản lý Cẩm nang sơ cứu theo bệnh lý"
+        description="Nội dung người quét mã nhìn thấy khi cần giúp. Khách hàng chọn bệnh trong hồ sơ để người quét được hướng dẫn đúng bệnh."
+        actions={
+          <Link to="/admin/disclaimer" className={buttonClasses('secondary', 'sm')}>
+            Điều khoản miễn trừ
+          </Link>
+        }
+      />
 
-      <div className="max-w-4xl">
-        <AdminFirstAidCard />
-      </div>
+      <AdminFirstAidCard />
     </div>
   );
 }

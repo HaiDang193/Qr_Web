@@ -146,6 +146,34 @@ Người quét ──► /qr/<token> (SPA, không cần đăng nhập)
 - **Trạng thái**: mỗi trang có trạng thái đang tải, rỗng, lỗi (kèm "Thử lại"). Lỗi bất ngờ khi render hiển thị trang lỗi thân thiện; riêng lỗi "file JS cũ không còn" sau khi deploy bản mới được nhận diện và gợi ý tải lại trang.
 - **Phiên hết hạn**: người đang đăng nhập bị chuyển về trang đăng nhập kèm lời giải thích (hết hạn / tài khoản bị vô hiệu hóa).
 
+## Giao diện mới, tạm ẩn, lịch sử quét, song ngữ (Milestone 13)
+
+- **Nhận diện**: 5 màu chính `#183B56` (xanh than), `#20B2A6` (xanh ngọc), `#F4F1EA` (kem), `#FFFFFF`, `#252B2F` (chữ) trong `styles/index.css`. Ở chế độ tối, nút chính đổi sang xanh ngọc (xanh than sẽ chìm trên nền tối). Chữ màu ngọc dùng sắc đậm `#0F7C73` để đạt tương phản AA. Đỏ `--emergency` chỉ dành cho nút gọi khẩn cấp. Phông **Nunito** tự host (`@fontsource-variable/nunito`) vì CSP chỉ cho phép font cùng nguồn; cỡ chữ gốc 17px cho người lớn tuổi.
+- **Hiệu ứng**: CSS thuần, không thêm thư viện — trang mới trượt lên + hiện dần (280ms, `animate-page-in` trong `AppShell` theo `pathname`), các khối trang QR hiện lần lượt (`animate-rise`), hộp thoại phóng nhẹ (`animate-pop-in`), nút 115 tỏa vòng sáng 2 lần rồi dừng. `prefers-reduced-motion` tắt toàn bộ.
+- **Tạm ẩn trang QR**: cột `customer_profiles.public_paused_at/public_paused_until`. Hết hạn thì tự bật lại khi đọc (không cần job). Trang công khai trả `{ paused: true, profile: null }`, ảnh trả 404. Mỗi thay đổi ghi audit `PUBLIC_SHARING_PAUSED/RESUMED`.
+- **Lịch sử quét**: bảng `qr_scan_events (user_id, qr_code_id, kind, created_at)` — cố ý không có IP, vị trí, user agent. Mở lại trong 10 phút không ghi thêm. `purgeOldScanEvents` (chạy cùng dọn phiên) xóa sự kiện quá 90 ngày. Ghi sự kiện lỗi không làm hỏng trang công khai.
+- **Song ngữ trang công khai**: `features/public-i18n` (VI mặc định, EN; lưu lựa chọn trong `localStorage`, `<html lang>` đổi theo). Nội dung do quản trị nhập (bệnh lý, sơ cứu) và tin nhắn gửi người nhà giữ tiếng Việt.
+- **Dashboard**: `trends` đếm theo ngày/tháng giờ Việt Nam bằng SQL, ngày trống điền 0 ở server; biểu đồ cột vẽ bằng phần tử thường (không thêm thư viện), kèm bảng ẩn cho trình đọc màn hình.
+
+## Thiết kế lại giao diện (Milestone 14)
+
+Chỉ thay đổi frontend: không đổi API, database hay dữ liệu công khai.
+
+- **Màu**: nền trắng thay nền kem; mảng xanh than `--brand` ở đầu mỗi trang. Lớp `on-brand` (`styles/index.css`) đổi giá trị các token màu bên trong mảng này, nhờ vậy nút, nhãn, ô nhập dùng chung không cần biến thể riêng. `--color-call`, `--color-ink`, `--color-highlight` giữ nguyên ở cả hai chế độ sáng/tối.
+- **`PageHeader`**: tiêu đề, liên kết quay lại, nút thao tác và nội dung chính của trang (biểu đồ, ô tìm kiếm).
+- **Hiệu ứng**: CSS thuần — vòng ảnh lăn vào như bánh xe trong logo (`animate-wheel`, `animate-roll-in`), cột biểu đồ mọc lên, minh họa quét mã ở trang đăng nhập. `prefers-reduced-motion` vẫn tắt toàn bộ.
+- **Ép tim theo nhịp** (`CprMetronome`, trang `/first-aid`): 110 nhịp/phút, giữa khoảng 100–120. Trang QR có thêm nút “Xem cách sơ cứu”, không cần lấy GPS trước; vẫn phải đồng ý điều khoản miễn trừ.
+- **Xem trước** (`PublicPreview`, trang hồ sơ): phần đầu trang công khai, đổi theo công tắc chia sẻ.
+- **Nhắc việc ở Tổng quan**: số khách chưa có mã = tổng khách − mã đang hoạt động (mỗi khách có tối đa một mã đang hoạt động).
+
+## Ẩn từng mục trên trang QR
+
+- Cột `customer_profiles.public_hidden_fields` (mảng tên mục, mặc định rỗng = hiện tất cả), có CHECK chỉ nhận mục trong `HIDEABLE_FIELDS`. Họ tên và SĐT gia đình không ẩn riêng được vì thiếu chúng thì quét mã không giúp được người mặc áo; muốn ẩn hết thì dùng công tắc tạm ẩn.
+- **Lọc ở server** (`public-qr.service.ts`): giá trị bị ẩn không rời khỏi máy chủ; URL ảnh cũng trả 404. Người quét không phân biệt được mục bị ẩn với mục chưa điền.
+- Khách và quản trị viên dùng **chung một thiết lập**: ai đổi sau thì theo người đó, audit ghi người thực hiện.
+- Ẩn tuổi thì ẩn luôn ngày sinh (`isFieldHidden`), vì ngày sinh làm lộ tuổi.
+- Mỗi công tắc gửi một mục và cập nhật bằng một câu SQL, nên hai tab đang mở không ghi đè lẫn nhau. Audit `PUBLIC_FIELD_HIDDEN/SHOWN` chỉ ghi tên mục.
+
 ## Khôi phục mật khẩu (Milestone 8)
 
 ```text

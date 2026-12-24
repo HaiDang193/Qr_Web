@@ -7,7 +7,11 @@ import type {
   OwnProfile,
   Paginated,
   ProfileFieldsInput,
+  ScanHistory,
+  SharingState,
+  UpdateFieldVisibility,
   UpdateCustomerInput,
+  UpdateSharing,
 } from '@qrcare/shared';
 import { api, unwrap } from './client';
 
@@ -92,4 +96,25 @@ export function fetchOwnProfile(): Promise<OwnProfile> {
 
 export function updateOwnProfile(input: ProfileFieldsInput): Promise<OwnProfile> {
   return unwrap<OwnProfile>(api.put('/me/profile', input));
+}
+
+export function updateOwnSharing(input: UpdateSharing): Promise<SharingState> {
+  return unwrap<SharingState>(api.put('/me/sharing', input));
+}
+
+export function updateOwnFieldVisibility(
+  input: UpdateFieldVisibility,
+): Promise<Pick<OwnProfile, 'hiddenFields'>> {
+  return unwrap(api.put('/me/field-visibility', input));
+}
+
+export function updateCustomerFieldVisibility(
+  id: string,
+  input: UpdateFieldVisibility,
+): Promise<Pick<CustomerDetail, 'hiddenFields'>> {
+  return unwrap(api.put(`/admin/users/${encodeURIComponent(id)}/field-visibility`, input));
+}
+
+export function fetchOwnScanHistory(): Promise<ScanHistory> {
+  return unwrap<ScanHistory>(api.get('/me/scans'));
 }

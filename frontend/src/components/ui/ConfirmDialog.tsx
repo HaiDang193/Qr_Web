@@ -44,11 +44,11 @@ export function ConfirmDialog({
         event.preventDefault();
         if (!loading) onCancel();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-border bg-surface p-6 text-fg shadow-xl backdrop:bg-black/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-md animate-pop-in rounded-3xl border border-border bg-surface p-6 text-fg shadow-xl backdrop:bg-black/50"
     >
       {open && (
         <>
-          <h2 id={titleId} className="text-lg font-semibold">
+          <h2 id={titleId} className="text-lg font-extrabold">
             {title}
           </h2>
           {children && <div className="mt-2 text-sm text-fg-muted">{children}</div>}

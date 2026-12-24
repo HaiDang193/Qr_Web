@@ -1,6 +1,8 @@
+import { SCAN_RETENTION_DAYS } from '@qrcare/shared';
 import { lt, or, isNotNull, and } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { otpVerifications, refreshTokens } from '../db/schema.js';
+import { deleteScanEventsBefore } from '../repositories/scan.repository.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Keep revoked tokens a little while: reuse of a recently rotated token is how theft is
@@ -32,4 +34,9 @@ export async function purgeStaleAuthRecords(now = new Date()) {
     .returning({ id: otpVerifications.id });
 
   return { refreshTokens: expiredTokens.length, otps: oldOtps.length };
+}
+
+/** Scan history is personal: keep it only as long as the owner needs it. */
+export async function purgeOldScanEvents(now = new Date()) {
+  return deleteScanEventsBefore(new Date(now.getTime() - SCAN_RETENTION_DAYS * DAY_MS));
 }

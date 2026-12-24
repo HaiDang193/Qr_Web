@@ -1,5 +1,5 @@
 import type { CustomerDetail } from '@qrcare/shared';
-import { QrCode } from 'lucide-react';
+import { Download, QrCode } from 'lucide-react';
 import { Link } from 'react-router';
 import { qrImageUrl } from '../../api/qr';
 import { buttonClasses } from '../../components/ui/button-classes';
@@ -11,19 +11,27 @@ import { QrStatusBadge } from './QrStatusBadge';
 export function QrSummaryCard({ customer }: { customer: CustomerDetail }) {
   const { qr } = customer;
   return (
-    <Card className="space-y-4">
+    <Card tone="tint" className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Mã QR</h2>
+        <h2 className="text-lg font-extrabold">Mã QR</h2>
         {qr && <QrStatusBadge status={qr.status} />}
       </div>
       {qr ? (
-        <div className="flex items-center gap-4">
+        <div className="space-y-4 text-center">
           <img
             src={qrImageUrl(customer.id, qr.id)}
             alt={`Mã QR của ${customer.profile.fullName}`}
-            className="size-24 shrink-0 rounded-lg border border-border bg-white p-1"
+            className="mx-auto aspect-square w-full max-w-60 animate-pop-in rounded-3xl bg-white p-2"
           />
           <p className="text-sm text-fg-muted">Tạo lúc {formatDateTime(qr.createdAt)}</p>
+          <a
+            href={qrImageUrl(customer.id, qr.id, 'svg', true)}
+            download
+            className={buttonClasses('primary', 'md', true)}
+          >
+            <Download aria-hidden="true" className="size-4" />
+            Tải để in (SVG)
+          </a>
         </div>
       ) : (
         <div className="flex items-center gap-3 text-sm text-fg-muted">

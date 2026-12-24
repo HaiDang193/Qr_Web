@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Link, useNavigate, useParams } from 'react-router';
 import { fetchCustomer, updateCustomer } from '../../api/customers';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Alert } from '../../components/ui/Alert';
 import { BackLink } from '../../components/ui/BackLink';
 import { Button } from '../../components/ui/Button';
@@ -91,10 +92,10 @@ function EditForm({ customer }: { customer: CustomerDetail }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="space-y-2">
-        <BackLink to={detailPath}>{customer.profile.fullName}</BackLink>
-        <h1 className="text-2xl font-semibold">Chỉnh sửa khách hàng</h1>
-      </div>
+      <PageHeader
+        back={<BackLink to={detailPath}>{customer.profile.fullName}</BackLink>}
+        title="Chỉnh sửa khách hàng"
+      />
 
       <FormProvider {...form}>
         <form
@@ -104,7 +105,7 @@ function EditForm({ customer }: { customer: CustomerDetail }) {
         >
           {formError && <Alert tone="error">{formError}</Alert>}
           <Card>
-            <h2 className="mb-4 text-lg font-semibold">Thông tin cá nhân</h2>
+            <h2 className="mb-4 text-lg font-extrabold">Thông tin cá nhân</h2>
             <ProfileFields />
             <div className="mt-4 border-t border-border pt-4">
               <MedicalConditionSelect
@@ -114,7 +115,7 @@ function EditForm({ customer }: { customer: CustomerDetail }) {
             </div>
           </Card>
           <Card className="space-y-4">
-            <h2 className="text-lg font-semibold">Thông tin đăng nhập</h2>
+            <h2 className="text-lg font-extrabold">Thông tin đăng nhập</h2>
             <LoginIdentifierFields />
             <p className="text-sm text-fg-muted">
               Để đổi mật khẩu của khách hàng, dùng nút “Cấp lại mật khẩu” ở trang chi tiết.

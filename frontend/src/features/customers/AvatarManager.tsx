@@ -58,7 +58,7 @@ export function AvatarManager({ customer }: { customer: CustomerDetail }) {
 
   return (
     <Card className="space-y-4">
-      <h2 className="text-lg font-semibold">Ảnh đại diện</h2>
+      <h2 className="text-lg font-extrabold">Ảnh đại diện</h2>
       <div className="flex items-center gap-4">
         <Avatar
           size="lg"

@@ -13,4 +13,5 @@ backend/storage
 **/.env.*
 !**/.env.example
 deploy/production.env
+_cloudflared
 *.log

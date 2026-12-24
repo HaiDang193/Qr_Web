@@ -1,4 +1,4 @@
-import type { ListCustomersQuery } from '@qrcare/shared';
+import type { HideableField, ListCustomersQuery } from '@qrcare/shared';
 import { and, count, desc, eq, exists, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { db, type DbExecutor } from '../db/client.js';
 import {
@@ -127,4 +127,21 @@ export async function updateCustomerProfile(
   dbx: DbExecutor = db,
 ): Promise<void> {
   await dbx.update(customerProfiles).set(values).where(eq(customerProfiles.userId, userId));
+}
+
+/** One atomic statement, so changes from two open tabs can never undo each other. */
+export async function setFieldHidden(
+  userId: string,
+  field: HideableField,
+  hidden: boolean,
+  dbx: DbExecutor = db,
+): Promise<HideableField[]> {
+  const without = sql`array_remove(${customerProfiles.publicHiddenFields}, ${field}::text)`;
+  const [row] = await dbx
+    .update(customerProfiles)
+    .set({ publicHiddenFields: hidden ? sql`array_append(${without}, ${field}::text)` : without })
+    .where(eq(customerProfiles.userId, userId))
+    .returning({ hiddenFields: customerProfiles.publicHiddenFields });
+  if (!row) throw new Error('Customer profile not found');
+  return row.hiddenFields;
 }

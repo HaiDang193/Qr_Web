@@ -17,7 +17,7 @@ export function CheckboxField({ label, error, id, ...props }: CheckboxFieldProps
           type="checkbox"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="mt-0.5 size-5 shrink-0 rounded border-border accent-primary"
+          className="mt-0.5 size-5 shrink-0 rounded border-border accent-[var(--accent-strong)]"
           {...props}
         />
         <label htmlFor={inputId} className="text-sm text-fg">

@@ -1,0 +1,2 @@
+ALTER TABLE "customer_profiles" ADD COLUMN "public_hidden_fields" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "customer_profiles" ADD CONSTRAINT "customer_profiles_hidden_fields_known" CHECK ("customer_profiles"."public_hidden_fields" <@ ARRAY['avatar','publicConditionId','bloodGroup','age','dateOfBirth','gender','weightKg','heightCm','address']::text[]);

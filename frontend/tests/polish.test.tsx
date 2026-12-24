@@ -94,3 +94,22 @@ describe('navigation', () => {
     );
   });
 });
+
+describe('dashboard trends', () => {
+  it('charts scans per day with a switchable range and an accessible table', async () => {
+    signedInAs(adminUser);
+    dashboardReturns(stats);
+    const { user } = renderApp('/admin');
+    expect(
+      await screen.findByRole('heading', { name: 'Lượt quét mã mỗi ngày' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/lượt trong 14 ngày qua/).textContent).toContain('20');
+    expect(screen.getByText('Lượt quét mã mỗi ngày trong 14 ngày qua')).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: '12/12/2026 7 lượt' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '30 ngày' }));
+    expect(screen.getByText(/lượt trong 30 ngày qua/).textContent).toContain('35');
+    expect(screen.getByRole('button', { name: '30 ngày' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('row', { name: 'Tháng 12/2026 4 khách hàng' })).toBeInTheDocument();
+  });
+});

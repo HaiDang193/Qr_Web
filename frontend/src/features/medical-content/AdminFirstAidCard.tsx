@@ -382,7 +382,7 @@ export function AdminFirstAidCard() {
         <Card className="space-y-6 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
             <div>
-              <h3 className="text-lg font-semibold text-fg">
+              <h3 className="text-lg font-extrabold text-fg">
                 Cẩm nang sơ cứu cho: {selectedCondition.name}
               </h3>
               <p className="text-xs text-fg-muted">
@@ -863,7 +863,7 @@ export function AdminFirstAidCard() {
       {conditions.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border p-12 text-center">
           <MedicalIcon name="HeartPulse" className="mx-auto size-12 text-fg-muted/60" />
-          <h3 className="mt-3 text-lg font-semibold text-fg">Chưa có loại bệnh nào</h3>
+          <h3 className="mt-3 text-lg font-extrabold text-fg">Chưa có loại bệnh nào</h3>
           <p className="mt-1 text-sm text-fg-muted max-w-md mx-auto">
             Hệ thống không cài sẵn dữ liệu mẫu. Bạn có thể tự do thêm các loại bệnh lý và hướng dẫn
             sơ cứu theo nhu cầu thực tế.

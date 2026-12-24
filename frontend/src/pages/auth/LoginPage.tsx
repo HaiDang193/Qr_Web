@@ -59,7 +59,11 @@ export function LoginPage() {
   };
 
   return (
-    <AuthLayout title="Đăng nhập" description="Dùng email hoặc số điện thoại đã đăng ký.">
+    <AuthLayout
+      eyebrow="Mừng bạn quay lại!"
+      title="Đăng nhập"
+      description="Dùng email hoặc số điện thoại đã đăng ký."
+    >
       <form noValidate className="space-y-4" onSubmit={(e) => void handleSubmit(onSubmit)(e)}>
         {passwordReset && !formError && (
           <Alert tone="success">Đã đặt mật khẩu mới. Vui lòng đăng nhập bằng mật khẩu mới.</Alert>
@@ -89,7 +93,7 @@ export function LoginPage() {
           {...register('password')}
         />
         <div className="text-right text-sm">
-          <Link to="/forgot-password" className="font-medium text-primary hover:underline">
+          <Link to="/forgot-password" className="font-bold text-accent-strong hover:underline">
             Quên mật khẩu?
           </Link>
         </div>

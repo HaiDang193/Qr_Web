@@ -1,7 +1,7 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { pool } from './db/client.js';
-import { purgeStaleAuthRecords } from './services/maintenance.service.js';
+import { purgeOldScanEvents, purgeStaleAuthRecords } from './services/maintenance.service.js';
 import { logger } from './utils/logger.js';
 
 const MAINTENANCE_INTERVAL_MS = 6 * 60 * 60 * 1000;
@@ -20,6 +20,8 @@ async function runMaintenance() {
   try {
     const removed = await purgeStaleAuthRecords();
     logger.info({ removed }, 'maintenance.purged_stale_auth_records');
+    const scanEvents = await purgeOldScanEvents();
+    logger.info({ scanEvents }, 'maintenance.purged_old_scan_events');
   } catch (err) {
     logger.error({ err }, 'maintenance.failed');
   }

@@ -19,6 +19,7 @@ import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { buttonClasses } from '../../components/ui/button-classes';
 import { formatPhone } from '../../lib/format';
+import { PUBLIC_STRINGS, type PublicStrings } from '../public-i18n/strings';
 import {
   buildEmergencyMessage,
   createGoogleMapsUrl,
@@ -33,6 +34,10 @@ interface EmergencyLocationActionProps {
   publicConditionId?: string | null | undefined;
   /** 'public' on public QR scan page; 'preview' on customer's own profile page. */
   mode?: 'public' | 'preview';
+  /** Texts in the visitor's language (public page). Defaults to Vietnamese. */
+  strings?: PublicStrings;
+  /** Called when the visitor taps a button that calls the family. */
+  onFamilyCall?: () => void;
 }
 
 interface GpsCoordinates {
@@ -77,6 +82,8 @@ export function EmergencyLocationAction({
   familyPhone,
   publicConditionId,
   mode = 'public',
+  strings: t = PUBLIC_STRINGS.vi,
+  onFamilyCall,
 }: EmergencyLocationActionProps) {
   const navigate = useNavigate();
   const [initialState] = useState(loadInitialEmergencyState);
@@ -127,7 +134,7 @@ export function EmergencyLocationAction({
     }
 
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setError('Trình duyệt của bạn không hỗ trợ định vị GPS.');
+      setError(t.gpsUnsupported);
       setCoords(null);
       setDialogOpen(true);
       return;
@@ -163,15 +170,13 @@ export function EmergencyLocationAction({
       (err) => {
         setLocating(false);
         setCoords(null);
-        let message = 'Không thể lấy được vị trí GPS.';
+        let message = t.gpsFailed;
         if (err.code === err.PERMISSION_DENIED) {
-          message =
-            'Quyền truy cập vị trí bị từ chối. Vui lòng cho phép quyền vị trí trên trình duyệt để gửi tọa độ chính xác.';
+          message = t.gpsDenied;
         } else if (err.code === err.POSITION_UNAVAILABLE) {
-          message =
-            'Không xác định được vị trí của thiết bị. Hãy kiểm tra định vị GPS trên điện thoại.';
+          message = t.gpsUnavailable;
         } else if (err.code === err.TIMEOUT) {
-          message = 'Quá thời gian lấy vị trí GPS. Vui lòng thử lại ở nơi có sóng tốt hơn.';
+          message = t.gpsTimeout;
         }
         setError(message);
         setDialogOpen(true);
@@ -187,28 +192,32 @@ export function EmergencyLocationAction({
   return (
     <>
       {mode === 'public' ? (
-        <section
-          aria-label="Cứu hộ khẩn cấp"
-          className="rounded-2xl border border-danger/30 bg-danger-soft/30 p-4 text-center"
-        >
-          <div className="mb-3 flex items-center justify-center gap-2 text-danger">
+        <section aria-label={t.sosTitle} className="rounded-[2rem] bg-surface-muted p-4">
+          <div className="mb-2 flex items-center gap-2 text-danger">
             <AlertTriangle aria-hidden="true" className="size-5 shrink-0" />
-            <h2 className="text-base font-bold text-fg">Cứu hộ khẩn cấp / Báo tai nạn</h2>
+            <h2 className="text-lg font-black text-fg">{t.sosTitle}</h2>
           </div>
-          <p className="mb-4 text-sm text-fg-muted">
-            Nhấn nút để lấy vị trí GPS chính xác và gửi kèm bản đồ cho người thân qua Zalo hoặc tin
-            nhắn SMS.
-          </p>
+          <p className="mb-4 text-sm text-fg-muted">{t.sosBody}</p>
           <Button
-            variant="danger"
-            size="lg"
+            variant="secondary"
+            size="md"
             fullWidth
             loading={locating}
             onClick={handleGetLocation}
-            className="shadow-md"
+            className="whitespace-nowrap"
           >
-            <Navigation aria-hidden="true" className="size-5" />
-            Gửi vị trí GPS cho người thân
+            <Navigation aria-hidden="true" className="size-5 text-danger" />
+            {t.sosButton}
+          </Button>
+          <Button
+            variant="ghost"
+            size="md"
+            fullWidth
+            onClick={() => setFirstAidModalOpen(true)}
+            className="mt-2"
+          >
+            <HeartPulse aria-hidden="true" className="size-5 text-accent-strong" />
+            {t.firstAidNow}
           </Button>
         </section>
       ) : (
@@ -241,7 +250,7 @@ export function EmergencyLocationAction({
           e.preventDefault();
           setDialogOpen(false);
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl border border-border bg-surface p-6 text-fg shadow-2xl backdrop:bg-black/60"
+        className="m-auto w-[calc(100%-2rem)] max-w-lg animate-pop-in rounded-3xl border border-border bg-surface p-6 text-fg shadow-2xl backdrop:bg-black/60"
       >
         {dialogOpen && (
           <div className="space-y-5">
@@ -251,14 +260,14 @@ export function EmergencyLocationAction({
                   <AlertTriangle aria-hidden="true" className="size-5" />
                 </span>
                 <h3 id={titleId} className="text-lg font-bold text-fg">
-                  Thông tin cứu hộ khẩn cấp
+                  {t.sosDialogTitle}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setDialogOpen(false)}
                 className="rounded-lg p-1.5 text-fg-muted hover:bg-surface-muted hover:text-fg"
-                aria-label="Đóng cửa sổ"
+                aria-label={t.closeDialog}
               >
                 <X aria-hidden="true" className="size-5" />
               </button>
@@ -272,11 +281,11 @@ export function EmergencyLocationAction({
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5 font-semibold text-primary-soft-fg">
                         <MapPin aria-hidden="true" className="size-4 shrink-0" />
-                        <span>Đã lấy tọa độ GPS chính xác:</span>
+                        <span>{t.gotCoords}</span>
                       </div>
                       <p className="font-mono text-xs text-fg">
                         {coords.latitude}, {coords.longitude}{' '}
-                        <span className="text-fg-muted">(Sai số ±{coords.accuracy}m)</span>
+                        <span className="text-fg-muted">{t.accuracy(coords.accuracy)}</span>
                       </p>
                     </div>
                     <a
@@ -285,7 +294,7 @@ export function EmergencyLocationAction({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-semibold text-primary underline underline-offset-2 hover:opacity-80"
                     >
-                      Bản đồ
+                      {t.map}
                       <ExternalLink aria-hidden="true" className="size-3" />
                     </a>
                   </div>
@@ -294,9 +303,7 @@ export function EmergencyLocationAction({
                 {/* Pre-filled message preview */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-fg-muted">
-                      Nội dung tin nhắn báo nạn:
-                    </span>
+                    <span className="text-xs font-medium text-fg-muted">{t.messagePreview}</span>
                     <button
                       type="button"
                       onClick={() => void copyToClipboard(emergencyMessage)}
@@ -305,22 +312,23 @@ export function EmergencyLocationAction({
                       {copied ? (
                         <>
                           <Check aria-hidden="true" className="size-3 text-success" />
-                          <span className="text-success font-semibold">Đã sao chép!</span>
+                          <span className="text-success font-semibold">{t.copied}</span>
                         </>
                       ) : (
                         <>
                           <Copy aria-hidden="true" className="size-3" />
-                          <span>Sao chép</span>
+                          <span>{t.copy}</span>
                         </>
                       )}
                     </button>
                   </div>
-                  <div className="rounded-xl bg-surface-muted p-3 text-xs leading-relaxed text-fg">
+                  <div
+                    lang="vi"
+                    className="rounded-xl bg-surface-muted p-3 text-xs leading-relaxed text-fg"
+                  >
                     {emergencyMessage}
                   </div>
-                  <p className="text-[11px] text-fg-muted">
-                    💡 Hệ thống đã tự động sao chép nội dung và link bản đồ vào bộ nhớ tạm.
-                  </p>
+                  <p className="text-sm text-fg-muted">{t.copiedHint}</p>
                 </div>
 
                 {/* Action buttons */}
@@ -329,15 +337,13 @@ export function EmergencyLocationAction({
                     href={zaloUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex w-full items-center justify-between rounded-xl bg-[#0068ff] px-4 py-3 text-white transition hover:bg-[#0055d4]"
+                    className="flex w-full items-center justify-between rounded-3xl bg-[#0068ff] px-4 py-3 text-white transition hover:bg-[#0055d4]"
                   >
                     <div className="flex items-center gap-2.5">
                       <MessageSquare aria-hidden="true" className="size-5 shrink-0" />
                       <div className="text-left">
-                        <p className="text-sm font-semibold">Gửi qua Zalo người thân</p>
-                        <p className="text-xs text-blue-100">
-                          Mở Zalo và Dán (Paste) nội dung tin nhắn để gửi
-                        </p>
+                        <p className="text-sm font-semibold">{t.zaloTitle}</p>
+                        <p className="text-xs text-blue-100">{t.zaloHint}</p>
                       </div>
                     </div>
                     <ExternalLink aria-hidden="true" className="size-4 shrink-0 text-blue-200" />
@@ -345,89 +351,92 @@ export function EmergencyLocationAction({
 
                   <a
                     href={smsUrl}
-                    className="flex w-full items-center justify-between rounded-xl border border-border bg-surface px-4 py-3 text-fg transition hover:bg-surface-muted"
+                    className="flex w-full items-center justify-between rounded-3xl border border-border bg-surface px-4 py-3 text-fg transition hover:bg-surface-muted"
                   >
                     <div className="flex items-center gap-2.5">
                       <MessageCircle aria-hidden="true" className="size-5 shrink-0 text-success" />
                       <div className="text-left">
-                        <p className="text-sm font-semibold">Gửi tin nhắn SMS</p>
-                        <p className="text-xs text-fg-muted">
-                          Tự động mở SMS kèm sẵn link Google Maps
-                        </p>
+                        <p className="text-sm font-semibold">{t.smsTitle}</p>
+                        <p className="text-xs text-fg-muted">{t.smsHint}</p>
                       </div>
                     </div>
-                    <span className="text-xs font-medium text-primary">Mở tin nhắn →</span>
+                    <span className="text-xs font-medium text-primary">{t.openSms}</span>
                   </a>
 
-                  <a href={`tel:${familyPhone}`} className={buttonClasses('danger', 'lg', true)}>
+                  <a
+                    href={`tel:${familyPhone}`}
+                    onClick={onFamilyCall}
+                    className={buttonClasses('danger', 'lg', true)}
+                  >
                     <Phone aria-hidden="true" className="size-5" />
-                    Gọi ngay cho người thân ({formatPhone(familyPhone)})
+                    {t.callFamilyNow(formatPhone(familyPhone))}
                   </a>
 
                   <a
                     href="tel:115"
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-danger bg-surface p-3 font-semibold text-danger transition hover:bg-danger-soft/20"
+                    className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-danger bg-surface p-3 font-semibold text-danger transition hover:bg-danger-soft/20"
                   >
                     <Ambulance aria-hidden="true" className="size-5 shrink-0" />
-                    Gọi cứu hộ y tế (Cấp cứu 115)
+                    {t.callAmbulance}
                   </a>
 
                   <button
                     type="button"
                     onClick={() => setFirstAidModalOpen(true)}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary-soft/30 p-3 font-semibold text-primary transition hover:bg-primary-soft/60"
+                    className="flex w-full items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary-soft/30 p-3 font-semibold text-primary transition hover:bg-primary-soft/60"
                   >
                     <HeartPulse aria-hidden="true" className="size-5 shrink-0" />
-                    Hướng dẫn sơ cứu ban đầu
+                    {t.firstAid}
                   </button>
                 </div>
               </div>
             ) : (
               <div className="space-y-4">
                 {error && (
-                  <Alert tone="warning" title="Chưa lấy được tọa độ GPS">
+                  <Alert tone="warning" title={t.gpsNotYet}>
                     {error}
                   </Alert>
                 )}
-                <p className="text-sm text-fg-muted">
-                  Bạn vẫn có thể liên hệ trực tiếp với người thân của người gặp nạn qua các phương
-                  thức sau:
-                </p>
+                <p className="text-sm text-fg-muted">{t.directContact}</p>
 
                 <div className="space-y-2.5">
-                  <a href={`tel:${familyPhone}`} className={buttonClasses('danger', 'lg', true)}>
+                  <a
+                    href={`tel:${familyPhone}`}
+                    onClick={onFamilyCall}
+                    className={buttonClasses('danger', 'lg', true)}
+                  >
                     <Phone aria-hidden="true" className="size-5" />
-                    Gọi điện thoại khẩn cấp ({formatPhone(familyPhone)})
+                    {t.callFamilyDirect(formatPhone(familyPhone))}
                   </a>
 
                   <a
                     href="tel:115"
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-danger bg-surface p-3 font-semibold text-danger transition hover:bg-danger-soft/20"
+                    className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-danger bg-surface p-3 font-semibold text-danger transition hover:bg-danger-soft/20"
                   >
                     <Ambulance aria-hidden="true" className="size-5 shrink-0" />
-                    Gọi cứu hộ y tế (Cấp cứu 115)
+                    {t.callAmbulance}
                   </a>
 
                   <button
                     type="button"
                     onClick={() => setFirstAidModalOpen(true)}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary-soft/30 p-3 font-semibold text-primary transition hover:bg-primary-soft/60"
+                    className="flex w-full items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary-soft/30 p-3 font-semibold text-primary transition hover:bg-primary-soft/60"
                   >
                     <HeartPulse aria-hidden="true" className="size-5 shrink-0" />
-                    Hướng dẫn sơ cứu ban đầu
+                    {t.firstAid}
                   </button>
 
                   <a
                     href={zaloUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex w-full items-center justify-between rounded-xl bg-[#0068ff] px-4 py-3 text-white transition hover:bg-[#0055d4]"
+                    className="flex w-full items-center justify-between rounded-3xl bg-[#0068ff] px-4 py-3 text-white transition hover:bg-[#0055d4]"
                   >
                     <div className="flex items-center gap-2.5">
                       <MessageSquare aria-hidden="true" className="size-5 shrink-0" />
                       <div className="text-left">
-                        <p className="text-sm font-semibold">Mở chat Zalo người thân</p>
-                        <p className="text-xs text-blue-100">Nhắn tin trực tiếp qua Zalo</p>
+                        <p className="text-sm font-semibold">{t.zaloChat}</p>
+                        <p className="text-xs text-blue-100">{t.zaloChatHint}</p>
                       </div>
                     </div>
                     <ExternalLink aria-hidden="true" className="size-4 shrink-0 text-blue-200" />
@@ -441,7 +450,7 @@ export function EmergencyLocationAction({
                     onClick={handleGetLocation}
                   >
                     <RotateCw aria-hidden="true" className="size-4" />
-                    Thử lấy lại vị trí GPS
+                    {t.retryGps}
                   </Button>
                 </div>
               </div>
@@ -449,7 +458,7 @@ export function EmergencyLocationAction({
 
             <div className="pt-2">
               <Button variant="ghost" size="sm" fullWidth onClick={() => setDialogOpen(false)}>
-                Đóng
+                {t.close}
               </Button>
             </div>
           </div>
@@ -460,10 +469,13 @@ export function EmergencyLocationAction({
         open={firstAidModalOpen}
         onClose={() => setFirstAidModalOpen(false)}
         onAccept={() => {
-          try {
-            sessionStorage.setItem(CACHE_KEY_REOPEN, 'true');
-          } catch {
-            // sessionStorage unavailable
+          // Come back to the rescue dialog only if the visitor left from there.
+          if (dialogOpen) {
+            try {
+              sessionStorage.setItem(CACHE_KEY_REOPEN, 'true');
+            } catch {
+              // sessionStorage unavailable
+            }
           }
           setFirstAidModalOpen(false);
           setDialogOpen(false);

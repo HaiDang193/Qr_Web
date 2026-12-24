@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { fetchCustomer } from '../../api/customers';
 import { fetchCustomerQr, generateQr, qrImageUrl, regenerateQr, revokeQr } from '../../api/qr';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Alert } from '../../components/ui/Alert';
 import { BackLink } from '../../components/ui/BackLink';
 import { Button } from '../../components/ui/Button';
@@ -78,10 +79,10 @@ function QrManager({ customer, info }: { customer: CustomerDetail; info: Custome
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2 print:hidden">
-        <BackLink to={`/admin/users/${customer.id}`}>{name}</BackLink>
-        <h1 className="text-2xl font-semibold">Mã QR</h1>
-      </div>
+      <PageHeader
+        back={<BackLink to={`/admin/users/${customer.id}`}>{name}</BackLink>}
+        title="Mã QR"
+      />
 
       {customer.status === 'INACTIVE' && (
         <Alert tone="warning" title="Tài khoản đang bị vô hiệu hóa" className="print:hidden">
@@ -95,15 +96,18 @@ function QrManager({ customer, info }: { customer: CustomerDetail; info: Custome
       )}
 
       {current?.url ? (
-        <Card className="grid gap-6 md:grid-cols-[auto_1fr] print:grid-cols-1 print:justify-items-center print:border-0 print:pt-16 print:shadow-none">
+        <Card
+          tone="tint"
+          className="grid gap-8 md:grid-cols-[auto_1fr] print:grid-cols-1 print:justify-items-center print:border-0 print:pt-16 print:shadow-none"
+        >
           <div className="flex flex-col items-center gap-2">
             <img
               src={qrImageUrl(customer.id, current.id)}
               alt={`Mã QR của ${name}`}
-              className="size-64 rounded-xl border border-border bg-white p-2 print:size-[9cm] print:border-0"
+              className="size-64 animate-pop-in rounded-3xl bg-white p-2 print:size-[9cm] print:border-0"
             />
             {/* Only visible on paper, under the code. */}
-            <p className="hidden text-center text-lg font-semibold print:block">{name}</p>
+            <p className="hidden text-center text-lg font-extrabold print:block">{name}</p>
             <p className="hidden text-center text-sm print:block">
               QR Care — quét để xem thông tin hỗ trợ
             </p>
@@ -119,7 +123,7 @@ function QrManager({ customer, info }: { customer: CustomerDetail; info: Custome
 
             <div className="space-y-2">
               <p className="text-sm font-medium">Đường dẫn trong mã QR</p>
-              <p className="rounded-lg bg-surface-muted px-3 py-2 font-mono text-sm break-all">
+              <p className="rounded-2xl bg-surface px-4 py-3 font-mono text-sm break-all">
                 {current.url}
               </p>
               <CopyButton value={current.url} label="Sao chép đường dẫn" />
@@ -176,7 +180,7 @@ function QrManager({ customer, info }: { customer: CustomerDetail; info: Custome
 
       {history.length > 0 && (
         <Card className="print:hidden">
-          <h2 className="mb-4 text-lg font-semibold">Lịch sử mã QR</h2>
+          <h2 className="mb-4 text-lg font-extrabold">Lịch sử mã QR</h2>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[32rem] text-left text-sm">
               <caption className="sr-only">Lịch sử mã QR</caption>

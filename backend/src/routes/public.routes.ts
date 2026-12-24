@@ -1,7 +1,13 @@
+import { recordScanEventSchema } from '@qrcare/shared';
 import { Router, type Request, type Response } from 'express';
 import { sendImage } from '../controllers/avatar.controller.js';
 import type { RateLimiters } from '../middleware/rate-limit.js';
-import { getPublicProfile, loadPublicAvatar } from '../services/public-qr.service.js';
+import { parseInput } from '../middleware/validate.js';
+import {
+  getPublicProfile,
+  loadPublicAvatar,
+  recordFamilyCall,
+} from '../services/public-qr.service.js';
 
 function token(req: Request): string {
   return typeof req.params.token === 'string' ? req.params.token : '';
@@ -22,7 +28,14 @@ export function createPublicQrRouter(limiters: RateLimiters): Router {
   });
 
   router.get('/:token', async (req: Request, res: Response) => {
-    res.json({ success: true, data: { profile: await getPublicProfile(token(req)) } });
+    res.json({ success: true, data: await getPublicProfile(token(req)) });
+  });
+
+  // Lets the owner's scan history show that someone tried to reach their family.
+  router.post('/:token/events', async (req: Request, res: Response) => {
+    parseInput(recordScanEventSchema, req.body);
+    await recordFamilyCall(token(req));
+    res.status(204).end();
   });
 
   router.get('/:token/avatar', async (req: Request, res: Response) => {

@@ -1,6 +1,15 @@
-import { KeyRound, LayoutDashboard, LogOut, Menu, UserRound, Users, X } from 'lucide-react';
+import {
+  HeartPulse,
+  KeyRound,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  UserRound,
+  Users,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth, useLogout } from '../../features/auth/use-auth';
 import { cn } from '../../lib/cn';
 import { Button } from '../ui/Button';
@@ -18,6 +27,7 @@ const NAV: Record<'admin' | 'customer', NavItem[]> = {
   admin: [
     { to: '/admin', label: 'Tổng quan', Icon: LayoutDashboard, end: true },
     { to: '/admin/users', label: 'Khách hàng', Icon: Users },
+    { to: '/admin/first-aid', label: 'Sơ cứu', Icon: HeartPulse },
   ],
   customer: [{ to: '/profile', label: 'Hồ sơ của tôi', Icon: UserRound }],
 };
@@ -28,6 +38,7 @@ export function AppShell({ area }: { area: 'admin' | 'customer' }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const home = area === 'admin' ? '/admin' : '/profile';
+  const { pathname } = useLocation();
 
   // Escape closes the mobile menu and returns focus to the button that opened it.
   useEffect(() => {
@@ -49,9 +60,9 @@ export function AppShell({ area }: { area: 'admin' | 'customer' }) {
       onClick={() => setMenuOpen(false)}
       className={({ isActive }) =>
         cn(
-          'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+          'flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold transition-colors',
           isActive
-            ? 'bg-primary-soft text-primary-soft-fg'
+            ? 'bg-primary text-primary-fg'
             : 'text-fg-muted hover:bg-surface-muted hover:text-fg',
         )
       }
@@ -65,7 +76,7 @@ export function AppShell({ area }: { area: 'admin' | 'customer' }) {
     <>
       <Link
         to="/change-password"
-        className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-fg-muted hover:bg-surface-muted hover:text-fg"
+        className="flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold text-fg-muted hover:bg-surface-muted hover:text-fg"
       >
         <KeyRound aria-hidden="true" className="size-4" />
         Đổi mật khẩu
@@ -78,17 +89,17 @@ export function AppShell({ area }: { area: 'admin' | 'customer' }) {
   );
 
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh overflow-x-clip">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-surface focus:px-4 focus:py-2"
       >
         Bỏ qua điều hướng
       </a>
-      <header className="sticky top-0 z-40 border-b border-border/60 bg-surface/90 backdrop-blur print:hidden">
+      <header className="on-brand sticky top-0 z-40 bg-brand print:hidden">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
-          <Link to={home} aria-label="Anmove — trang chủ">
-            <Logo size="md" />
+          <Link to={home} aria-label="Anmove — trang chủ" className="rounded-lg py-1.5">
+            <Logo size="sm" tone="white" />
           </Link>
           <nav aria-label="Điều hướng chính" className="hidden flex-1 items-center gap-1 md:flex">
             {navLinks}
@@ -103,7 +114,7 @@ export function AppShell({ area }: { area: 'admin' | 'customer' }) {
           <button
             ref={menuButtonRef}
             type="button"
-            className="ml-auto flex size-10 items-center justify-center rounded-lg text-fg hover:bg-surface-muted md:hidden"
+            className="ml-auto flex size-11 items-center justify-center rounded-full border-2 border-border text-fg hover:bg-surface-muted md:hidden"
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label={menuOpen ? 'Đóng menu' : 'Mở menu'}
@@ -113,7 +124,10 @@ export function AppShell({ area }: { area: 'admin' | 'customer' }) {
           </button>
         </div>
         {menuOpen && (
-          <div id="mobile-menu" className="space-y-3 border-t border-border px-4 py-3 md:hidden">
+          <div
+            id="mobile-menu"
+            className="animate-pop-in space-y-3 border-t border-border px-4 py-3 md:hidden"
+          >
             <p className="truncate text-sm text-fg-muted">{user?.displayName}</p>
             <nav aria-label="Điều hướng chính" className="flex flex-col gap-1">
               {navLinks}
@@ -124,7 +138,10 @@ export function AppShell({ area }: { area: 'admin' | 'customer' }) {
         )}
       </header>
       <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
-        <Outlet />
+        {/* Keyed by path so each page plays the enter animation when it opens. */}
+        <div key={pathname} className="page-enter">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

@@ -1,7 +1,7 @@
 import type { PublicProfile } from '@qrcare/shared';
-import { screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { apiError, apiOk, server } from './msw/server';
 import { renderApp } from './utils/render';
 
@@ -46,13 +46,38 @@ describe('public QR page', () => {
       profile.avatarUrl,
     );
     // The family phone is tappable on a phone.
-    expect(screen.getByRole('link', { name: '0987 654 321' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Gọi người nhà\s*0987 654 321/ })).toHaveAttribute(
       'href',
       'tel:+84987654321',
     );
     // A public visitor is never asked who they are.
     expect(meCalls).toBe(0);
     expect(document.title).toBe('Thông tin hỗ trợ · QR Care');
+  });
+
+  it('leaves out hidden fields but always offers the family call', async () => {
+    const hidden = {
+      ...profile,
+      dateOfBirth: null,
+      gender: null,
+      address: null,
+      bloodGroup: null,
+      weightKg: null,
+      heightCm: null,
+      avatarUrl: null,
+    };
+    server.use(http.get(`/api/qr/${token}`, () => apiOk({ profile: hidden })));
+    renderApp(`/qr/${token}`);
+    expect(await screen.findByText('20 tuổi')).toBeInTheDocument();
+    for (const label of ['Nhóm máu', 'Ngày sinh', 'Giới tính', 'Địa chỉ', 'Cân nặng']) {
+      expect(screen.queryByText(label)).toBeNull();
+    }
+    cleanup();
+
+    server.use(http.get(`/api/qr/${token}`, () => apiOk({ profile: { ...hidden, age: null } })));
+    renderApp(`/qr/${token}`);
+    expect(await screen.findByRole('link', { name: /Gọi người nhà/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Thông tin của mình' })).toBeNull();
   });
 
   it('ignores historical assignments saved in the scanner browser', async () => {
@@ -94,7 +119,8 @@ describe('public QR page', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByText(/đăng nhập/i)).toBeNull();
     const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['tel:+84987654321']);
+    // Only phone links: the family and the ambulance.
+    expect(links).toEqual(['tel:+84987654321', 'tel:115']);
   });
 
   it('hides optional fields that are empty and shows initials without a photo', async () => {
@@ -146,5 +172,59 @@ describe('public QR page', () => {
     const { user } = renderApp(`/qr/${token}`);
     await user.click(await screen.findByRole('button', { name: 'Thử lại' }, { timeout: 8000 }));
     expect(await screen.findByRole('heading', { name: 'Nguyễn Văn A' })).toBeInTheDocument();
+  });
+
+  it('switches to English and remembers the choice', async () => {
+    server.use(http.get(`/api/qr/${token}`, () => apiOk({ profile })));
+    const { user } = renderApp(`/qr/${token}`);
+    await screen.findByRole('heading', { name: 'Nguyễn Văn A' });
+    expect(screen.getByRole('button', { name: 'Tiếng Việt' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'English' }));
+    expect(screen.getByText('Hi, my name is')).toBeInTheDocument();
+    expect(screen.getByText('Blood type')).toBeInTheDocument();
+    expect(screen.getByText('20 years')).toBeInTheDocument();
+    expect(screen.getByText('Male')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Call my family/ })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.title).toBe('Support information · QR Care');
+    expect(localStorage.getItem('qrcare-public-lang')).toBe('en');
+
+    await user.click(screen.getByRole('button', { name: 'Tiếng Việt' }));
+    expect(screen.getByText('Xin chào, mình là')).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('vi');
+    localStorage.removeItem('qrcare-public-lang');
+  });
+
+  it('shows only emergency numbers while the owner has hidden the profile', async () => {
+    server.use(http.get(`/api/qr/${token}`, () => apiOk({ paused: true, profile: null })));
+    renderApp(`/qr/${token}`);
+    expect(
+      await screen.findByRole('heading', { name: 'Thông tin đang tạm ẩn' }),
+    ).toBeInTheDocument();
+    const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['tel:115', 'tel:113']);
+    expect(screen.queryByText('Nguyễn Văn A')).toBeNull();
+  });
+
+  it('tells the owner once that someone tried to call the family', async () => {
+    const events: unknown[] = [];
+    server.use(
+      http.get(`/api/qr/${token}`, () => apiOk({ profile })),
+      http.post(`/api/qr/${token}/events`, async ({ request }) => {
+        events.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { user } = renderApp(`/qr/${token}`);
+    const call = await screen.findByRole('link', { name: /Gọi người nhà/ });
+    // jsdom cannot follow tel: links; stop the navigation, keep the click handler.
+    call.addEventListener('click', (e) => e.preventDefault());
+    await user.click(call);
+    await user.click(call);
+    await vi.waitFor(() => expect(events).toEqual([{ kind: 'CALL_FAMILY' }]));
   });
 });

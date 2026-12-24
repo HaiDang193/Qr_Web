@@ -22,7 +22,7 @@ export function TextField({
   return (
     <Field label={label} error={error} hint={hint} required={required} id={id}>
       {(control) => (
-        <input {...control} className={cn(controlClasses, 'h-11', className)} {...props} />
+        <input {...control} className={cn(controlClasses, 'h-12', className)} {...props} />
       )}
     </Field>
   );
@@ -46,7 +46,7 @@ export function PasswordField({
           <input
             {...control}
             type={visible ? 'text' : 'password'}
-            className={cn(controlClasses, 'h-11 pr-12', className)}
+            className={cn(controlClasses, 'h-12 pr-12', className)}
             {...props}
           />
           <button
@@ -54,7 +54,7 @@ export function PasswordField({
             onClick={() => setVisible((v) => !v)}
             aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
             aria-pressed={visible}
-            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-fg-muted hover:text-fg"
+            className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-fg-muted hover:text-fg"
           >
             {visible ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
           </button>

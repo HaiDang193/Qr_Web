@@ -25,7 +25,7 @@ export function Alert({ tone = 'info', title, children, className }: AlertProps)
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={cn('flex gap-3 rounded-lg p-3 text-sm', STYLES[tone], className)}
+      className={cn('flex gap-3 rounded-2xl p-4 text-sm', STYLES[tone], className)}
     >
       <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
       <div className="space-y-1">

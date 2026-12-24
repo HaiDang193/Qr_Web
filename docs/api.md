@@ -32,15 +32,16 @@ Mã lỗi: `INVALID_CREDENTIALS` (401), `ACCOUNT_LOCKED` (423, `details.retryAft
 
 ## Admin — `/api/admin` (vai trò ADMIN, đã đổi mật khẩu mặc định)
 
-| Method | Path                        | Mô tả                                                                                            |
-| ------ | --------------------------- | ------------------------------------------------------------------------------------------------ |
-| GET    | `/dashboard`                | `{ stats, recentCustomers }`                                                                     |
-| GET    | `/users`                    | Danh sách khách hàng. Query: `search`, `status` (`ACTIVE`/`INACTIVE`), `page`, `pageSize` (≤100) |
-| POST   | `/users`                    | Tạo khách hàng + hồ sơ. Trả `{ customer, temporaryPassword }` (mật khẩu tạm chỉ trả **một lần**) |
-| GET    | `/users/:id`                | `{ customer }` — chi tiết: `profile`, `account`, trạng thái                                      |
-| PUT    | `/users/:id`                | Cập nhật hồ sơ + email/SĐT đăng nhập                                                             |
-| PATCH  | `/users/:id/status`         | `{ status }` — vô hiệu hóa sẽ đăng xuất khách hàng ngay                                          |
-| POST   | `/users/:id/reset-password` | Cấp mật khẩu tạm mới `{ temporaryPassword }`, bắt đổi khi đăng nhập                              |
+| Method | Path                          | Mô tả                                                                                                                                          |
+| ------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/dashboard`                  | `{ stats, recentCustomers, trends }` — `trends.scansByDay` (30 ngày), `trends.newCustomersByMonth` (12 tháng), giờ Việt Nam                    |
+| GET    | `/users`                      | Danh sách khách hàng. Query: `search`, `status` (`ACTIVE`/`INACTIVE`), `page`, `pageSize` (≤100)                                               |
+| POST   | `/users`                      | Tạo khách hàng + hồ sơ. Trả `{ customer, temporaryPassword }` (mật khẩu tạm chỉ trả **một lần**)                                               |
+| GET    | `/users/:id`                  | `{ customer }` — chi tiết: `profile`, `account`, trạng thái, `sharing` (khách có đang tạm ẩn trang QR), `hiddenFields` (các mục khách đang ẩn) |
+| PUT    | `/users/:id`                  | Cập nhật hồ sơ + email/SĐT đăng nhập                                                                                                           |
+| PUT    | `/users/:id/field-visibility` | `{ field, hidden }` → `{ hiddenFields }` — ẩn / hiện một mục trên trang QR, dùng chung thiết lập với `/api/me/field-visibility`                |
+| PATCH  | `/users/:id/status`           | `{ status }` — vô hiệu hóa sẽ đăng xuất khách hàng ngay                                                                                        |
+| POST   | `/users/:id/reset-password`   | Cấp mật khẩu tạm mới `{ temporaryPassword }`, bắt đổi khi đăng nhập                                                                            |
 
 | GET | `/users/:id/avatar` | Ảnh đại diện (`image/webp`), 404 `AVATAR_NOT_FOUND` nếu chưa có |
 | PUT | `/users/:id/avatar` | Tải/đổi ảnh: `multipart/form-data`, **một** file trong trường `avatar`, tối đa 5 MB |
@@ -85,12 +86,13 @@ Body tạo khách hàng:
 
 ## Trang QR công khai — `/api/qr` (không cần đăng nhập)
 
-| Method | Path             | Mô tả                                                   |
-| ------ | ---------------- | ------------------------------------------------------- |
-| GET    | `/:token`        | `{ profile }` — chỉ các trường công khai (xem bên dưới) |
-| GET    | `/:token/avatar` | Ảnh đại diện (`image/webp`)                             |
+| Method | Path             | Mô tả                                                                                                                 |
+| ------ | ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/:token`        | `{ paused, profile }` — chỉ các trường công khai (xem bên dưới)                                                       |
+| GET    | `/:token/avatar` | Ảnh đại diện (`image/webp`); 404 khi chủ áo đang tạm ẩn                                                               |
+| POST   | `/:token/events` | `{ kind: "CALL_FAMILY" }` → 204. Ghi vào lịch sử quét khi người quét bấm gọi người nhà (cần CSRF như mọi request ghi) |
 
-`profile` luôn có `fullName`, `dateOfBirth`, `age`, `gender`, `address`, `familyPhone`, `bloodGroup`, `weightKg`, `heightCm` và `avatarUrl`. Trường tùy chọn `publicConditionId` chỉ xuất hiện khi hồ sơ có lựa chọn bệnh lý để chia sẻ. Gửi `null` khi cập nhật hồ sơ để bỏ chia sẻ. Danh mục chung ở `GET /api/medical-content`. Bảng gán cũ chỉ đọc được qua `GET /api/admin/medical-content` với quyền quản trị.
+`profile` luôn có `fullName`, `dateOfBirth`, `age`, `gender`, `address`, `familyPhone`, `bloodGroup`, `weightKg`, `heightCm` và `avatarUrl`. Trường tùy chọn `publicConditionId` chỉ xuất hiện khi hồ sơ có lựa chọn bệnh lý để chia sẻ. Gửi `null` khi cập nhật hồ sơ để bỏ chia sẻ. Mục chủ áo **ẩn riêng** trả `null` (riêng `publicConditionId` vắng mặt), giống hệt mục chưa điền; ẩn `age` thì `dateOfBirth` cũng ẩn; ẩn `avatar` thì URL ảnh trả 404. `fullName` và `familyPhone` luôn hiển thị. Danh mục chung ở `GET /api/medical-content`. Bảng gán cũ chỉ đọc được qua `GET /api/admin/medical-content` với quyền quản trị.
 
 Hiển thị khi và chỉ khi: mã QR `ACTIVE` **và** tài khoản khách hàng `ACTIVE` **và** đã có đồng ý công khai. Mọi trường hợp khác (token sai định dạng, không tồn tại, đã thu hồi, tài khoản bị vô hiệu hóa) trả **cùng một** response:
 
@@ -98,14 +100,19 @@ Hiển thị khi và chỉ khi: mã QR `ACTIVE` **và** tài khoản khách hàn
 { "success": false, "code": "QR_NOT_FOUND", "message": "QR code is invalid or has been revoked" }
 ```
 
+Khi chủ áo **tạm ẩn** thông tin, response là `{ "paused": true, "profile": null }`: trang chỉ hiện số 115/113. Mỗi lần mở trang ghi một sự kiện `VIEW` (gộp các lần mở lại trong 10 phút) — chỉ lưu thời gian, không lưu IP, vị trí hay trình duyệt của người quét; tự xóa sau 90 ngày.
+
 Header: `X-Robots-Tag: noindex, nofollow, noarchive`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`. Giới hạn 60 request/phút/IP. Không có endpoint liệt kê hay tìm kiếm.
 
 ## Khách hàng — `/api/me` (vai trò CUSTOMER, đã đổi mật khẩu mặc định)
 
-| Method | Path       | Mô tả                                                                                  |
-| ------ | ---------- | -------------------------------------------------------------------------------------- |
-| GET    | `/profile` | `{ account: { email, phone }, profile }`                                               |
-| PUT    | `/profile` | Sửa họ tên, ngày sinh, giới tính, địa chỉ, SĐT gia đình, nhóm máu, cân nặng, chiều cao |
-| GET    | `/avatar`  | Ảnh đại diện của chính mình (chỉ xem — khách hàng không có API tải/đổi ảnh)            |
+| Method | Path                | Mô tả                                                                                                                                                                                     |
+| ------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/profile`          | `{ account: { email, phone }, profile, sharing: { paused, pausedUntil }, hiddenFields }`                                                                                                  |
+| PUT    | `/profile`          | Sửa họ tên, ngày sinh, giới tính, địa chỉ, SĐT gia đình, nhóm máu, cân nặng, chiều cao                                                                                                    |
+| GET    | `/avatar`           | Ảnh đại diện của chính mình (chỉ xem — khách hàng không có API tải/đổi ảnh)                                                                                                               |
+| PUT    | `/sharing`          | `{ paused, resumeAfterHours: 24 \| 168 \| null }` → `{ paused, pausedUntil }`. Tạm ẩn / bật lại trang QR; có ghi audit                                                                    |
+| PUT    | `/field-visibility` | `{ field, hidden }` → `{ hiddenFields }`. Ẩn / hiện một mục: `avatar`, `publicConditionId`, `bloodGroup`, `age`, `dateOfBirth`, `gender`, `weightKg`, `heightCm`, `address`; có ghi audit |
+| GET    | `/scans`            | `{ last7Days, recent: [{ at, kind }] }` — 20 sự kiện gần nhất (`VIEW`, `CALL_FAMILY`)                                                                                                     |
 
 Không có tham số `:id` — khách hàng chỉ truy cập được dữ liệu của chính mình. Các trường khác gửi lên (email, role, avatar, tuổi…) bị bỏ qua.

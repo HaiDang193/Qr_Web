@@ -4,10 +4,18 @@ import { KeyRound, Pencil, Power } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { getApiError } from '../../api/client';
-import { fetchCustomer, resetCustomerPassword, setCustomerStatus } from '../../api/customers';
+import {
+  fetchCustomer,
+  resetCustomerPassword,
+  setCustomerStatus,
+  updateCustomerFieldVisibility,
+  avatarUrls,
+} from '../../api/customers';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Alert } from '../../components/ui/Alert';
 import { BackLink } from '../../components/ui/BackLink';
 import { Badge } from '../../components/ui/Badge';
+import { Initial } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
 import { buttonClasses } from '../../components/ui/button-classes';
 import { Card } from '../../components/ui/Card';
@@ -15,6 +23,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { DescriptionList } from '../../components/ui/DescriptionList';
 import { Spinner } from '../../components/ui/Spinner';
 import { AvatarManager } from '../../features/customers/AvatarManager';
+import { FieldVisibilityCard } from '../../features/customers/FieldVisibilityCard';
 import { ProfileDetails } from '../../features/customers/ProfileDetails';
 import { customerKeys } from '../../features/customers/query-keys';
 import { StatusBadge } from '../../features/customers/StatusBadge';
@@ -105,14 +114,35 @@ export function CustomerDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
-        <BackLink to="/admin/users">Danh sách khách hàng</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2">
-            <h1 className="text-2xl font-semibold break-words">{customer.profile.fullName}</h1>
+      <PageHeader
+        back={<BackLink to="/admin/users">Danh sách khách hàng</BackLink>}
+        title={customer.profile.fullName}
+        media={
+          <Initial
+            key={customer.profile.avatarVersion}
+            size="lg"
+            name={customer.profile.fullName}
+            src={
+              customer.profile.avatarVersion
+                ? avatarUrls.admin(id, customer.profile.avatarVersion)
+                : null
+            }
+          />
+        }
+        description={
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={customer.status} />
+            {customer.sharing.paused && (
+              <Badge tone="danger">
+                {customer.sharing.pausedUntil
+                  ? `Khách đang tạm ẩn thông tin đến ${formatDateTime(customer.sharing.pausedUntil)}`
+                  : 'Khách đang tạm ẩn thông tin'}
+              </Badge>
+            )}
           </div>
-          <div className="flex flex-wrap gap-2">
+        }
+        actions={
+          <>
             <Link to={`/admin/users/${id}/edit`} className={buttonClasses('secondary', 'sm')}>
               <Pencil aria-hidden="true" className="size-4" />
               Chỉnh sửa
@@ -122,16 +152,16 @@ export function CustomerDetailPage() {
               Cấp lại mật khẩu
             </Button>
             <Button
-              variant={active ? 'danger' : 'primary'}
+              variant={active ? 'secondary' : 'primary'}
               size="sm"
               onClick={() => setPending('status')}
             >
               <Power aria-hidden="true" className="size-4" />
               {active ? 'Vô hiệu hóa' : 'Kích hoạt lại'}
             </Button>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {created?.avatarFailed && (
         <Alert tone="warning" title="Chưa tải được ảnh đại diện">
@@ -157,11 +187,21 @@ export function CustomerDetailPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card>
-            <h2 className="mb-4 text-lg font-semibold">Thông tin cá nhân</h2>
-            <ProfileDetails profile={customer.profile} />
+            <h2 className="mb-4 text-lg font-extrabold">Thông tin cá nhân</h2>
+            <ProfileDetails profile={customer.profile} hiddenFields={customer.hiddenFields} />
           </Card>
+          <FieldVisibilityCard
+            hiddenFields={customer.hiddenFields}
+            description="Tắt mục nào thì người quét mã không thấy mục đó. Họ tên và số gia đình luôn hiện. Khách hàng cũng tự đổi được các mục này trong hồ sơ của họ."
+            save={(input) => updateCustomerFieldVisibility(id, input)}
+            onSaved={(next) =>
+              queryClient.setQueryData<CustomerDetail>(customerKeys.detail(id), (old) =>
+                old ? { ...old, ...next } : old,
+              )
+            }
+          />
           <Card>
-            <h2 className="mb-4 text-lg font-semibold">Thông tin đăng nhập</h2>
+            <h2 className="mb-4 text-lg font-extrabold">Thông tin đăng nhập</h2>
             <DescriptionList
               items={[
                 { label: 'Email', value: customer.account.email },
@@ -200,7 +240,7 @@ export function CustomerDetailPage() {
           <QrSummaryCard customer={customer} />
           <AvatarManager customer={customer} />
           <Card>
-            <h2 className="mb-4 text-lg font-semibold">Trạng thái tài khoản</h2>
+            <h2 className="mb-4 text-lg font-extrabold">Trạng thái tài khoản</h2>
             <DescriptionList
               items={[
                 { label: 'Trạng thái', value: STATUS_LABELS[customer.status], wide: true },

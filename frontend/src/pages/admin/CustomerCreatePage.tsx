@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
 import { createCustomer, uploadCustomerAvatar } from '../../api/customers';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Alert } from '../../components/ui/Alert';
 import { BackLink } from '../../components/ui/BackLink';
 import { Button } from '../../components/ui/Button';
@@ -92,17 +93,18 @@ export function CustomerCreatePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="space-y-2">
-        <BackLink to="/admin/users">Danh sách khách hàng</BackLink>
-        <h1 className="text-2xl font-semibold">Thêm khách hàng</h1>
-      </div>
+      <PageHeader
+        back={<BackLink to="/admin/users">Danh sách khách hàng</BackLink>}
+        title="Thêm khách hàng"
+        description="Điền xong là có tài khoản. Bước tiếp theo là in mã QR lên áo."
+      />
 
       <FormProvider {...form}>
         <form noValidate className="space-y-6" onSubmit={(e) => void handleSubmit(onSubmit)(e)}>
           {formError && <Alert tone="error">{formError}</Alert>}
 
           <Card>
-            <h2 className="mb-4 text-lg font-semibold">Thông tin cá nhân</h2>
+            <h2 className="mb-4 text-lg font-extrabold">Thông tin cá nhân</h2>
             <ProfileFields />
             <div className="mt-4 border-t border-border pt-4">
               <MedicalConditionSelect
@@ -113,12 +115,12 @@ export function CustomerCreatePage() {
           </Card>
 
           <Card>
-            <h2 className="mb-4 text-lg font-semibold">Ảnh đại diện</h2>
+            <h2 className="mb-4 text-lg font-extrabold">Ảnh đại diện</h2>
             <AvatarPicker file={avatar} onChange={setAvatar} name={fullName} />
           </Card>
 
           <Card className="space-y-4">
-            <h2 className="text-lg font-semibold">Thông tin đăng nhập</h2>
+            <h2 className="text-lg font-extrabold">Thông tin đăng nhập</h2>
             <LoginIdentifierFields />
             <PasswordField
               label="Mật khẩu ban đầu"
@@ -130,7 +132,7 @@ export function CustomerCreatePage() {
           </Card>
 
           <Card className="space-y-3">
-            <h2 className="text-lg font-semibold">Đồng ý công khai thông tin</h2>
+            <h2 className="text-lg font-extrabold">Đồng ý công khai thông tin</h2>
             <p className="text-sm text-fg-muted">
               Khi quét mã QR trên áo, bất kỳ ai cũng xem được: ảnh, họ tên, ngày sinh, tuổi, giới
               tính, địa chỉ, SĐT gia đình, nhóm máu, cân nặng, chiều cao và bệnh lý đã chọn chia sẻ

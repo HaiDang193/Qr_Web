@@ -11,6 +11,8 @@ coverage/
 .env.*
 !.env.example
 deploy/production.env
+# Cloudflare Tunnel credentials
+_cloudflared/
 
 # Local file storage (avatars uploaded in development)
 backend/storage/

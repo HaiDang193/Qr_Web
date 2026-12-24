@@ -19,7 +19,10 @@ must change the temporary password, edit their profile and recover passwords by 
 ## Status
 
 - Milestones 1–12 of the original spec are done (auth, customers, avatars, QR, public page, OTP
-  recovery, UI polish, security review, tests + CI, production packaging). CI on GitHub
+  recovery, UI polish, security review, tests + CI, production packaging). Milestone 13: new
+  brand UI (navy/teal/cream, Nunito, motion), sharing pause, scan history, VI/EN public page,
+  dashboard charts (see docs/architecture.md). Milestone 14: redesign with navy title fields,
+  white background, wheel motif, CPR metronome and a live preview on the profile page. CI on GitHub
   (`HaiDang193/Qr_Web`, private) has 3 jobs: quality, e2e, docker — all green.
 - The demo runs on the Windows laptop at `https://qranmove.com` through its own Cloudflare
   Named Tunnel. Use root `start.ps1`, `stop.ps1`, `status.ps1` and `logs.ps1` (see README).

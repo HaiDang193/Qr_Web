@@ -14,6 +14,38 @@ function initialOf(name: string): string {
   return (words[words.length - 1] ?? '').charAt(0).toUpperCase() || '?';
 }
 
+/** Decorative photo or initial for places where the name is already written next to it. */
+export function Initial({
+  name,
+  src = null,
+  size = 'sm',
+}: {
+  name: string;
+  src?: string | null;
+  size?: 'sm' | 'lg';
+}) {
+  const [failed, setFailed] = useState(false);
+  const classes = cn(
+    'shrink-0 rounded-full bg-primary-soft text-primary-soft-fg',
+    size === 'sm' ? 'size-11 text-lg' : 'size-24 text-4xl ring-6 ring-call',
+  );
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt=""
+        className={cn(classes, 'object-cover')}
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+  return (
+    <span aria-hidden="true" className={cn(classes, 'flex items-center justify-center font-black')}>
+      {initialOf(name)}
+    </span>
+  );
+}
+
 interface AvatarProps {
   src: string | null;
   name: string;
@@ -42,7 +74,7 @@ export function Avatar({ src, name, size = 'md', className }: AvatarProps) {
       aria-label={`${name} chưa có ảnh đại diện`}
       className={cn(
         classes,
-        'flex items-center justify-center bg-primary-soft font-semibold text-primary-soft-fg',
+        'flex items-center justify-center bg-primary-soft font-black text-primary-soft-fg',
       )}
     >
       <span aria-hidden="true">{initialOf(name)}</span>

@@ -1,4 +1,4 @@
-import type { CustomerProfileView } from '@qrcare/shared';
+import { isFieldHidden, type CustomerProfileView, type HideableField } from '@qrcare/shared';
 import { Badge } from '../../components/ui/Badge';
 import { DescriptionList } from '../../components/ui/DescriptionList';
 import {
@@ -11,7 +11,16 @@ import {
 import { MedicalIcon } from '../medical-content/icon-map';
 import { useMedicalConditions } from '../medical-content/medical-content.storage';
 
-export function ProfileDetails({ profile }: { profile: CustomerProfileView }) {
+/** The full record; fields the owner hides from scanners are marked, not removed. */
+export function ProfileDetails({
+  profile,
+  hiddenFields,
+}: {
+  profile: CustomerProfileView;
+  hiddenFields: HideableField[];
+}) {
+  const hiddenNote = (field: HideableField) =>
+    isFieldHidden(hiddenFields, field) ? <Badge>Đang ẩn</Badge> : null;
   const { conditions } = useMedicalConditions();
   const condition = conditions.find((item) => item.id === profile.publicConditionId);
 
@@ -45,15 +54,36 @@ export function ProfileDetails({ profile }: { profile: CustomerProfileView }) {
     <DescriptionList
       items={[
         { label: 'Họ và tên', value: profile.fullName, wide: true },
-        { label: 'Bệnh lý nền đi kèm', value: conditionDisplay, wide: true },
-        { label: 'Ngày sinh', value: formatDate(profile.dateOfBirth) },
-        { label: 'Tuổi', value: profile.age },
-        { label: 'Giới tính', value: GENDER_LABELS[profile.gender] },
-        { label: 'Nhóm máu', value: BLOOD_GROUP_LABELS[profile.bloodGroup] },
-        { label: 'Địa chỉ', value: profile.address, wide: true },
+        {
+          label: 'Bệnh lý nền đi kèm',
+          note: hiddenNote('publicConditionId'),
+          value: conditionDisplay,
+          wide: true,
+        },
+        {
+          label: 'Ngày sinh',
+          note: hiddenNote('dateOfBirth'),
+          value: formatDate(profile.dateOfBirth),
+        },
+        { label: 'Tuổi', note: hiddenNote('age'), value: profile.age },
+        { label: 'Giới tính', note: hiddenNote('gender'), value: GENDER_LABELS[profile.gender] },
+        {
+          label: 'Nhóm máu',
+          note: hiddenNote('bloodGroup'),
+          value: BLOOD_GROUP_LABELS[profile.bloodGroup],
+        },
+        { label: 'Địa chỉ', note: hiddenNote('address'), value: profile.address, wide: true },
         { label: 'SĐT gia đình', value: formatPhone(profile.familyPhone) },
-        { label: 'Cân nặng', value: formatMeasurement(profile.weightKg, 'kg') },
-        { label: 'Chiều cao', value: formatMeasurement(profile.heightCm, 'cm') },
+        {
+          label: 'Cân nặng',
+          note: hiddenNote('weightKg'),
+          value: formatMeasurement(profile.weightKg, 'kg'),
+        },
+        {
+          label: 'Chiều cao',
+          note: hiddenNote('heightCm'),
+          value: formatMeasurement(profile.heightCm, 'cm'),
+        },
       ]}
     />
   );
