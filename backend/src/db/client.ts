@@ -4,9 +4,12 @@ import { env } from '../config/env.js';
 import { logger } from '../utils/logger.js';
 import * as schema from './schema.js';
 
+const requiresSsl = /[?&]sslmode=(require|no-verify)\b/i.test(env.DATABASE_URL);
+
 export const pool = new pg.Pool({
   connectionString: env.DATABASE_URL,
   max: env.DATABASE_POOL_MAX,
+  ...(requiresSsl ? { ssl: { rejectUnauthorized: false } } : {}),
 });
 
 // An idle client can error (e.g. the database restarts). Without a listener this would crash
