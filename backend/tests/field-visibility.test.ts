@@ -47,9 +47,11 @@ beforeEach(async () => {
 });
 
 describe('hiding single fields of the public profile', () => {
-  it('shows everything until the owner hides something', async () => {
+  it('never exposes address on QR scan, while showing other fields until hidden', async () => {
     expect((await owner.get('/api/me/profile')).body.data.hiddenFields).toEqual([]);
-    expect((await scan()).body.data.profile.address).toBe('12 Lê Lợi, Quận 1');
+    const initialScan = (await scan()).body.data.profile;
+    expect(initialScan.address).toBeNull();
+    expect(initialScan.gender).toBe('MALE');
   });
 
   it('never sends a hidden value to the scanner, and restores it when shown again', async () => {
@@ -79,10 +81,11 @@ describe('hiding single fields of the public profile', () => {
     const detail = (await admin.get(`/api/admin/users/${customerId}`)).body.data.customer;
     expect(detail.hiddenFields).toEqual([...HIDEABLE_FIELDS]);
 
-    const shown = await setHidden('address', false);
-    expect(shown.body.data.hiddenFields).not.toContain('address');
+    const shown = await setHidden('gender', false);
+    expect(shown.body.data.hiddenFields).not.toContain('gender');
     const { profile } = (await scan()).body.data;
-    expect(profile.address).toBe('12 Lê Lợi, Quận 1');
+    expect(profile.gender).toBe('MALE');
+    expect(profile.address).toBeNull();
     expect(profile.bloodGroup).toBeNull();
   });
 

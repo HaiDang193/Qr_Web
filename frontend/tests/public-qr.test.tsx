@@ -37,7 +37,8 @@ describe('public QR page', () => {
     expect(screen.getByText('19/03/2006')).toBeInTheDocument();
     expect(screen.getByText('20 tuổi')).toBeInTheDocument();
     expect(screen.getByText('Nam')).toBeInTheDocument();
-    expect(screen.getByText('12 Lê Lợi, Quận 1, TP.HCM')).toBeInTheDocument();
+    expect(screen.queryByText('12 Lê Lợi, Quận 1, TP.HCM')).toBeNull();
+    expect(screen.queryByText('Địa chỉ')).toBeNull();
     expect(screen.getByText('O+')).toBeInTheDocument();
     expect(screen.getByText('60 kg')).toBeInTheDocument();
     expect(screen.getByText('170 cm')).toBeInTheDocument();

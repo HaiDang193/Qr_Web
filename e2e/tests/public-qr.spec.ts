@@ -20,13 +20,13 @@ test('a stranger sees only the permitted profile, without logging in (spec §13,
   for (const text of [
     '15/06/1950',
     'Nữ',
-    '12 Lê Lợi, Quận 1, TP. Hồ Chí Minh',
     'B+',
     '50,5 kg',
     '155 cm',
   ]) {
     await expect(page.getByText(text, { exact: true })).toBeVisible();
   }
+  await expect(page.getByText('12 Lê Lợi, Quận 1, TP. Hồ Chí Minh')).toHaveCount(0);
   await expect(page.getByText(/\d+ tuổi/)).toBeVisible();
   await expect(page.getByRole('link', { name: '0912 888 777' })).toHaveAttribute(
     'href',

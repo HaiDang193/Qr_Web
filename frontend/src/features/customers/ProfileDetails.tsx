@@ -72,7 +72,7 @@ export function ProfileDetails({
           note: hiddenNote('bloodGroup'),
           value: BLOOD_GROUP_LABELS[profile.bloodGroup],
         },
-        { label: 'Địa chỉ', note: hiddenNote('address'), value: profile.address, wide: true },
+        { label: 'Địa chỉ', value: profile.address, wide: true },
         { label: 'SĐT gia đình', value: formatPhone(profile.familyPhone) },
         {
           label: 'Cân nặng',

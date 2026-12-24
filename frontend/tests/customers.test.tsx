@@ -232,16 +232,16 @@ describe('customer profile', () => {
       http.get(url, () => apiOk({ customer: customerDetail })),
       http.put(`${url}/field-visibility`, async ({ request }) => {
         body = await request.json();
-        return apiOk({ hiddenFields: ['address'] });
+        return apiOk({ hiddenFields: ['gender'] });
       }),
     );
     const { user } = renderApp(`/admin/users/${customerDetail.id}`);
-    const address = await screen.findByRole('switch', { name: 'Địa chỉ' });
-    expect(screen.queryByRole('switch', { name: /Họ và tên|gia đình/ })).toBeNull();
-    await user.click(address);
-    await waitFor(() => expect(address).toHaveAttribute('aria-checked', 'false'));
+    const gender = await screen.findByRole('switch', { name: 'Giới tính' });
+    expect(screen.queryByRole('switch', { name: /Họ và tên|gia đình|Địa chỉ/ })).toBeNull();
+    await user.click(gender);
+    await waitFor(() => expect(gender).toHaveAttribute('aria-checked', 'false'));
     expect(screen.getByText('Đang ẩn')).toBeInTheDocument();
-    expect(body).toEqual({ field: 'address', hidden: true });
+    expect(body).toEqual({ field: 'gender', hidden: true });
   });
 
   it('hides single fields and ties the birth date to the age', async () => {
@@ -259,10 +259,10 @@ describe('customer profile', () => {
       }),
     );
     const { user } = renderApp('/profile');
-    const address = await screen.findByRole('switch', { name: 'Địa chỉ' });
-    expect(address).toHaveAttribute('aria-checked', 'true');
-    await user.click(address);
-    await waitFor(() => expect(address).toHaveAttribute('aria-checked', 'false'));
+    const gender = await screen.findByRole('switch', { name: 'Giới tính' });
+    expect(gender).toHaveAttribute('aria-checked', 'true');
+    await user.click(gender);
+    await waitFor(() => expect(gender).toHaveAttribute('aria-checked', 'false'));
     expect(screen.getAllByText('Đang ẩn')).toHaveLength(1);
 
     await user.click(screen.getByRole('switch', { name: 'Tuổi' }));
@@ -271,12 +271,12 @@ describe('customer profile', () => {
     expect(birthDate).toBeDisabled();
     expect(screen.getAllByText('Đang ẩn')).toHaveLength(3);
 
-    await user.click(address);
-    await waitFor(() => expect(address).toHaveAttribute('aria-checked', 'true'));
+    await user.click(gender);
+    await waitFor(() => expect(gender).toHaveAttribute('aria-checked', 'true'));
     expect(bodies).toEqual([
-      { field: 'address', hidden: true },
+      { field: 'gender', hidden: true },
       { field: 'age', hidden: true },
-      { field: 'address', hidden: false },
+      { field: 'gender', hidden: false },
     ]);
   });
 

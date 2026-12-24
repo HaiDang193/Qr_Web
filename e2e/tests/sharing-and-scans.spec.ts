@@ -46,15 +46,15 @@ test('the owner sees scans and calls, and can hide the public page (lost shirt)'
   await expect(page.getByText('Người quét đã bấm gọi người nhà')).toBeVisible();
 
   // Hiding one field removes just that field, from the page and from the data behind it.
-  const address = page.getByRole('switch', { name: 'Địa chỉ' });
-  await expect(publicPage.getByText('12 Lê Lợi, Quận 1', { exact: false })).toBeVisible();
-  await address.click();
-  await expect(address).toHaveAttribute('aria-checked', 'false');
+  const weight = page.getByRole('switch', { name: 'Cân nặng' });
+  await expect(publicPage.getByText('50,5 kg', { exact: false })).toBeVisible();
+  await weight.click();
+  await expect(weight).toHaveAttribute('aria-checked', 'false');
   const scanned = publicPage.waitForResponse((r) => /\/api\/qr\/[^/]+$/.test(r.url()));
   await publicPage.reload();
-  expect(await (await scanned).text()).not.toContain('Lê Lợi');
+  expect(await (await scanned).text()).not.toContain('50.5');
   await expect(publicPage.getByRole('heading', { name: customer.fullName })).toBeVisible();
-  await expect(publicPage.getByText('Lê Lợi', { exact: false })).toHaveCount(0);
+  await expect(publicPage.getByText('50,5 kg', { exact: false })).toHaveCount(0);
 
   // Hiding the profile: the stranger now sees only emergency numbers, in either language.
   const toggle = page.getByRole('switch', { name: 'Chia sẻ thông tin qua mã QR' });

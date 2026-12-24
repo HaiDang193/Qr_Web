@@ -55,7 +55,8 @@ export async function getPublicProfile(token: string): Promise<PublicQrResult> {
       dateOfBirth: shows('dateOfBirth') ? row.dateOfBirth : null,
       age: shows('age') ? calculateAge(row.dateOfBirth) : null,
       gender: shows('gender') ? row.gender : null,
-      address: shows('address') ? row.address : null,
+      // Always hide address from public QR scans; owner and admin views still keep it.
+      address: null,
       familyPhone: row.familyPhone,
       bloodGroup: shows('bloodGroup') ? row.bloodGroup : null,
       weightKg: shows('weightKg') ? row.weightKg : null,

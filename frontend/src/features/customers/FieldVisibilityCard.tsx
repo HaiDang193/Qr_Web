@@ -15,7 +15,6 @@ const FIELDS: { field: HideableField; label: string; hint?: string }[] = [
   { field: 'gender', label: 'Giới tính' },
   { field: 'weightKg', label: 'Cân nặng' },
   { field: 'heightCm', label: 'Chiều cao' },
-  { field: 'address', label: 'Địa chỉ' },
 ];
 
 type Visibility = { hiddenFields: HideableField[] };

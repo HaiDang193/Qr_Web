@@ -53,11 +53,11 @@ test('admin creates a customer with a photo and gets a printable QR code (spec �
   await expect(field(page, 'Mật khẩu tạm')).toHaveCount(0);
 
   // The admin hides one field; the choice is still there after a reload.
-  const address = page.getByRole('switch', { name: 'Địa chỉ' });
-  await address.click();
-  await expect(address).toHaveAttribute('aria-checked', 'false');
+  const gender = page.getByRole('switch', { name: 'Giới tính' });
+  await gender.click();
+  await expect(gender).toHaveAttribute('aria-checked', 'false');
   await page.reload();
-  await expect(address).toHaveAttribute('aria-checked', 'false');
+  await expect(gender).toHaveAttribute('aria-checked', 'false');
 
   // QR management: link, PNG download that really encodes that link.
   await page.getByRole('link', { name: 'Quản lý mã QR' }).click();

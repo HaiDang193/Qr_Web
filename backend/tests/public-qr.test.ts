@@ -78,7 +78,7 @@ describe('public QR profile', () => {
       dateOfBirth: '2006-03-19',
       age: calculateAge('2006-03-19'),
       gender: 'MALE',
-      address: '12 Lê Lợi, Quận 1',
+      address: null,
       familyPhone: '+84987654321',
       bloodGroup: 'O+',
       weightKg: 60,

@@ -2,7 +2,6 @@ import { QR_TOKEN_PATTERN, type PublicProfile } from '@qrcare/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   Lock,
-  MapPin,
   Phone,
   QrCode,
   ShieldAlert,
@@ -113,7 +112,7 @@ function ProfileCard({
     { label: t.dateOfBirth, value: profile.dateOfBirth && formatDate(profile.dateOfBirth) },
   ].filter((fact) => fact.value);
   const { bloodGroup } = profile;
-  const hasDetails = bloodGroup !== null || facts.length > 0 || profile.address !== null;
+  const hasDetails = bloodGroup !== null || facts.length > 0;
 
   return (
     <div className="mx-auto max-w-md space-y-4">
@@ -221,17 +220,6 @@ function ProfileCard({
                 <dd className="text-right font-extrabold">{value}</dd>
               </div>
             ))}
-            {profile.address && (
-              <div
-                className={cn('mt-3 rounded-3xl bg-surface-muted p-4', bloodGroup && 'col-span-2')}
-              >
-                <dt className="flex items-center gap-1.5 text-sm font-bold text-fg-muted">
-                  <MapPin aria-hidden="true" className="size-4 text-accent-strong" />
-                  {t.address}
-                </dt>
-                <dd className="mt-1 text-lg font-extrabold break-words">{profile.address}</dd>
-              </div>
-            )}
           </dl>
         </section>
       )}

@@ -19,7 +19,6 @@ export async function findPublicProfileByToken(token: string) {
       fullName: customerProfiles.fullName,
       dateOfBirth: customerProfiles.dateOfBirth,
       gender: customerProfiles.gender,
-      address: customerProfiles.address,
       familyPhone: customerProfiles.familyPhone,
       bloodGroup: customerProfiles.bloodGroup,
       weightKg: customerProfiles.weightKg,
