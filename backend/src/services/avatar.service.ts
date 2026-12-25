@@ -1,12 +1,12 @@
 import type { CustomerDetail } from '@qrcare/shared';
 import { eq } from 'drizzle-orm';
-import { db } from '../db/client.js';
+import { inTransaction } from '../db/client.js';
 import { customerProfiles } from '../db/schema.js';
-import { storage, type StoredObject } from '../providers/storage/index.js';
+import { storage, type StoredObject } from '../providers/storage.js';
 import { findCustomerById } from '../repositories/customer.repository.js';
 import { AppError } from '../utils/app-error.js';
 import { randomToken } from '../utils/crypto.js';
-import { processAvatarImage } from '../utils/image.js';
+import { processAvatarImage } from '../providers/images.js';
 import { logger } from '../utils/logger.js';
 import { recordAudit } from './audit.service.js';
 import { getCustomerForAdmin } from './customer.service.js';
@@ -40,18 +40,18 @@ export async function setCustomerAvatar(
 
   let previousKey: string | null;
   try {
-    previousKey = await db.transaction(async (tx) => {
-      const [current] = await tx
+    previousKey = inTransaction((tx) => {
+      const current = tx
         .select({ avatarKey: customerProfiles.avatarKey })
         .from(customerProfiles)
         .where(eq(customerProfiles.userId, customerId))
-        .for('update');
+        .get();
       if (!current) throw customerNotFound();
-      await tx
-        .update(customerProfiles)
+      tx.update(customerProfiles)
         .set({ avatarKey: key })
-        .where(eq(customerProfiles.userId, customerId));
-      await recordAudit(
+        .where(eq(customerProfiles.userId, customerId))
+        .run();
+      recordAudit(
         {
           actorUserId: adminId,
           action: 'CUSTOMER_AVATAR_UPDATED',
@@ -79,12 +79,12 @@ export async function removeCustomerAvatar(
   if (!record) throw customerNotFound();
   const key = record.profile.avatarKey;
   if (key) {
-    await db.transaction(async (tx) => {
-      await tx
-        .update(customerProfiles)
+    inTransaction((tx) => {
+      tx.update(customerProfiles)
         .set({ avatarKey: null })
-        .where(eq(customerProfiles.userId, customerId));
-      await recordAudit(
+        .where(eq(customerProfiles.userId, customerId))
+        .run();
+      recordAudit(
         { actorUserId: adminId, action: 'CUSTOMER_AVATAR_REMOVED', targetUserId: customerId },
         tx,
       );

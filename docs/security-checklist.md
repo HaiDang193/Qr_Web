@@ -35,21 +35,21 @@ Rà soát lần cuối: Milestone 12.
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | CSRF           | `SameSite=Strict` + kiểm tra `Origin` + double-submit token cho **mọi** POST/PUT/PATCH/DELETE                                   | `security.test.ts` **tự dò mọi route ghi dữ liệu**                                                                                |
 | CORS           | Chỉ `APP_ORIGIN`, có credentials                                                                                                | `security.test.ts`                                                                                                                |
-| SQL injection  | Drizzle (truy vấn tham số hóa); `LIKE` escape ký tự đại diện                                                                    | `security.test.ts`, thử thực tế                                                                                                   |
+| SQL injection  | Drizzle (truy vấn tham số hóa); tìm kiếm bằng `instr`, không có ký tự đại diện                                                  | `security.test.ts`, thử thực tế                                                                                                   |
 | XSS            | React tự escape; không dùng `innerHTML`/`eval`; CSP chặt trên bản build (`script-src 'self'`); API gửi CSP `default-src 'none'` | Trình duyệt thật: payload `<img onerror>`, `<script>`, `<svg onload>` hiển thị thành chữ trên 6 trang, 0 hộp thoại, 0 vi phạm CSP |
-| Clickjacking   | API và giao diện đều gửi `frame-ancestors 'none'` (giao diện do chính app phục vụ ở production, kèm CSP chặt)                   | `security.test.ts`, `production.test.ts`, container production thật                                                               |
+| Clickjacking   | API và giao diện đều gửi `frame-ancestors 'none'` (giao diện do chính app phục vụ ở production, kèm CSP chặt)                   | `security.test.ts`, `worker-pages.test.ts`                                                                                        |
 | Header bảo mật | helmet: HSTS, nosniff, `Referrer-Policy: no-referrer`, CORP same-origin, ẩn `X-Powered-By`                                      | `security.test.ts`                                                                                                                |
 | Input độc hại  | Ký tự NUL → 400; URL mã hóa sai → 400; tham số lặp → 400; body ≤ 100 KB; body không phải JSON → 400; khóa `__proto__` bị bỏ     | `security.test.ts`                                                                                                                |
 | Rate limit     | Theo IP cho đăng nhập, refresh, OTP, QR công khai, toàn API; `X-Forwarded-For` không được tin khi `TRUST_PROXY=0`               | `auth.test.ts`, `public-qr.test.ts`, `password-reset.test.ts`, `security.test.ts`                                                 |
 
 ## Tệp tải lên
 
-| Yêu cầu                 | Triển khai                                                                       | Kiểm tra         |
-| ----------------------- | -------------------------------------------------------------------------------- | ---------------- |
-| Không tin MIME/tên file | Giải mã ảnh bằng sharp để xác định định dạng; tên file do server sinh ngẫu nhiên | `avatar.test.ts` |
-| Giới hạn                | ≤ 5 MB, 1 file, ≥ 64×64, ≤ 40 MP (chống "bom giải nén"); SVG bị từ chối          | `avatar.test.ts` |
-| Riêng tư                | Mã hóa lại WebP 512×512 → xóa EXIF/GPS                                           | `avatar.test.ts` |
-| Path traversal          | Key chỉ do server sinh + kiểm tra mẫu + kiểm tra đường dẫn                       | `avatar.test.ts` |
+| Yêu cầu                 | Triển khai                                                                                   | Kiểm tra         |
+| ----------------------- | -------------------------------------------------------------------------------------------- | ---------------- |
+| Không tin MIME/tên file | Giải mã ảnh bằng Cloudflare Images để xác định định dạng; tên file do server sinh ngẫu nhiên | `avatar.test.ts` |
+| Giới hạn                | ≤ 5 MB, 1 file, ≥ 64×64, ≤ 40 MP (chống "bom giải nén"); SVG bị từ chối                      | `avatar.test.ts` |
+| Riêng tư                | Mã hóa lại WebP 512×512 → xóa EXIF/GPS                                                       | `avatar.test.ts` |
+| Path traversal          | Key chỉ do server sinh + kiểm tra mẫu + kiểm tra đường dẫn                                   | `avatar.test.ts` |
 
 ## Riêng tư & QR công khai
 
@@ -67,23 +67,25 @@ Rà soát lần cuối: Milestone 12.
 
 ## Log & bí mật
 
-| Yêu cầu                       | Triển khai                                                                                                                                                             | Kiểm tra                                                            |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Không log mật khẩu/OTP/cookie | Log HTTP chỉ ghi method + URL (token QR bị che, bỏ query string); redact các khóa nhạy cảm                                                                             | Quét 3.100+ dòng log thực: 0 mật khẩu, 0 cookie, 0 token QR, 0 hash |
-| Lỗi DB không lộ dữ liệu       | Serializer riêng bỏ tham số query và `detail` của PostgreSQL                                                                                                           | `security.test.ts`                                                  |
-| Không lộ stack trace          | Lỗi bất ngờ → 500 với thông điệp chung                                                                                                                                 | `health.test.ts`, `security.test.ts`                                |
-| Không commit bí mật           | `.env`, `deploy/production.env` trong `.gitignore` và `.dockerignore`; chỉ file `*.example`                                                                            | `git check-ignore`, kiểm tra nội dung image                         |
-| Cấu hình production an toàn   | Server **từ chối khởi động** nếu: secret là giá trị mẫu/ngắn, hai secret trùng nhau, mật khẩu DB là giá trị mẫu, provider OTP là `console`, QR domain không phải https | `security.test.ts`                                                  |
-| Audit log không chứa PII      | Chỉ tên trường, trạng thái, id nội bộ                                                                                                                                  | `customers.test.ts`, `qr.test.ts`                                   |
-| Dependency                    | `npm audit --omit=dev`: 0 lỗ hổng (CI kiểm tra mỗi lần push); image production chỉ chứa dependency runtime                                                             | M12, CI                                                             |
+| Yêu cầu                       | Triển khai                                                                                                                                 | Kiểm tra                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| Không log mật khẩu/OTP/cookie | Log HTTP chỉ ghi method + URL (token QR bị che, bỏ query string); redact các khóa nhạy cảm                                                 | Quét 3.100+ dòng log thực: 0 mật khẩu, 0 cookie, 0 token QR, 0 hash |
+| Log của Cloudflare            | `invocation_logs: false` trong `wrangler.jsonc`, vì log đó ghi cả link QR                                                                  | Cấu hình, xem log `wrangler dev`                                    |
+| Lỗi DB không lộ dữ liệu       | Serializer riêng bỏ tham số query                                                                                                          | `security.test.ts`                                                  |
+| Không lộ stack trace          | Lỗi bất ngờ → 500 với thông điệp chung                                                                                                     | `health.test.ts`, `security.test.ts`                                |
+| Không commit bí mật           | `.dev.vars`, `.env`, `cloudflare-data/` trong `.gitignore`; chỉ file `*.example`                                                           | `git check-ignore`, kiểm tra nội dung image                         |
+| Cấu hình production an toàn   | Server **từ chối khởi động** nếu: secret là giá trị mẫu/ngắn, hai secret trùng nhau, provider OTP là `console`, QR domain không phải https | `security.test.ts`                                                  |
+| Audit log không chứa PII      | Chỉ tên trường, trạng thái, id nội bộ                                                                                                      | `customers.test.ts`, `qr.test.ts`                                   |
+| Dependency                    | `npm audit --omit=dev`: 0 lỗ hổng (CI kiểm tra mỗi lần push); image production chỉ chứa dependency runtime                                 | M12, CI                                                             |
 
 ## Rủi ro còn lại / cần làm khi triển khai
 
-1. **Rate limit lưu trong bộ nhớ** — đúng khi chạy **một** tiến trình API. Chạy nhiều instance cần store chung (Redis) — sẽ hỏi trước khi thêm.
+1. **Rate limit theo IP lưu trong bộ nhớ** của Durable Object duy nhất và về 0 khi Cloudflare tạm dừng API lúc rảnh. Khóa tài khoản và giới hạn OTP nằm trong database nên không bị ảnh hưởng.
 2. **Khóa tài khoản có thể bị lạm dụng**: kẻ xấu biết email/SĐT có thể cố ý nhập sai 5 lần để khóa tài khoản 15 phút. Đây là đánh đổi chuẩn để chống dò mật khẩu; khách hàng vẫn tự mở khóa được bằng "Quên mật khẩu".
-3. ~~Header cho frontend~~ — **đã xử lý ở Milestone 12**: app tự phục vụ giao diện kèm CSP, `frame-ancestors`, HSTS; reverse proxy chỉ lo TLS.
+3. ~~Header cho frontend~~ — **đã xử lý ở Milestone 12**: Worker tự phục vụ giao diện kèm CSP, `frame-ancestors`, HSTS.
 4. **Admin chưa có xác thực 2 lớp (2FA)** — không có trong spec. Khuyến nghị cân nhắc cho tài khoản admin trong tương lai.
 5. **Nhà cung cấp SMS** chưa chọn (`SMS_PROVIDER=disabled` ở production → khôi phục qua SMS báo "chưa hỗ trợ").
-6. **Sao lưu**: database và ảnh đại diện chứa dữ liệu cá nhân. `deploy/backup.sh` + quy trình khôi phục đã chạy thử thành công; bản sao **ngoài máy chủ** phải được mã hóa và giới hạn quyền truy cập (xem `docs/operations.md`).
+6. **Sao lưu**: Cloudflare giữ lịch sử database 30 ngày (Point In Time Recovery), nhưng chưa có bản sao tự động **ngoài** Cloudflare và chưa diễn tập khôi phục.
 7. **Domain trong QR là vĩnh viễn**: phải chốt `PUBLIC_QR_BASE_URL` trước khi in áo thật; mất domain = mọi QR đã in ngừng hoạt động.
-8. **Một máy chủ**: ảnh đại diện lưu ổ đĩa của container (volume). Mở rộng nhiều instance cần storage S3-compatible + rate limit dùng chung (xem `docs/deployment.md`).
+8. **Cổng cài đặt** `/api/setup` có thể tạo admin: xóa `SETUP_TOKEN` ngay sau khi dùng (`npm run setup -- lock`).
+9. **Ai ghi được vào `main` thì thay đổi được website** khi bật tự triển khai: chỉ mời người tin cậy, bật 2FA cho GitHub và Cloudflare.

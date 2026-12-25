@@ -1,0 +1,14 @@
+# Settings for local development. Copy to .dev.vars (never commit that file).
+NODE_ENV=development
+APP_ORIGIN=http://localhost:5173
+PUBLIC_QR_BASE_URL=http://localhost:5173
+TRUST_PROXY=0
+
+# Local-only values; production secrets are created with "npm run setup -- secrets".
+JWT_ACCESS_SECRET=local-development-only-jwt-secret-000000000000
+OTP_SECRET=local-development-only-otp-secret-000000000000
+SETUP_TOKEN=local-development-only-setup-token-0000000000
+
+# "console" prints the codes in the terminal instead of sending them (refused in production).
+EMAIL_PROVIDER=console
+SMS_PROVIDER=console

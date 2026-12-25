@@ -14,6 +14,14 @@ describe('password hashing', () => {
     expect(await verifyPassword(hash, 'wrong password')).toBe(false);
   });
 
+  it('accepts hashes created before the move to Cloudflare', async () => {
+    // Produced by @node-rs/argon2, which the previous version used.
+    const old =
+      '$argon2id$v=19$m=19456,t=2,p=1$IY3JeAnqPeZk90K6CAXszg$T1CnHYfm3yGKSFKeicyDpgQaBX8qbq39NIoQujys9I0';
+    expect(await verifyPassword(old, 'Mật khẩu cũ 123')).toBe(true);
+    expect(await verifyPassword(old, 'Mật khẩu cũ 124')).toBe(false);
+  });
+
   it('salts each hash', async () => {
     expect(await hashPassword('same')).not.toBe(await hashPassword('same'));
   });

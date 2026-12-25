@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { AppError } from '../utils/app-error.js';
+import { logger } from '../utils/logger.js';
 
 export const notFoundHandler: RequestHandler = (_req, res) => {
   res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'Resource not found' });
@@ -45,7 +46,7 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next)
 
   // Unexpected: log server-side (the logger strips values from database errors) and return
   // a generic message so stack traces and database errors never reach the client.
-  req.log.error({ err }, 'Unhandled error');
+  logger.error({ err, requestId: req.id }, 'Unhandled error');
   res.status(500).json({
     success: false,
     code: 'INTERNAL_ERROR',

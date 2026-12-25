@@ -7,7 +7,14 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['**/dist/**', '**/coverage/**', 'backend/storage/**', 'backend/migrations/**']),
+  globalIgnores([
+    '**/dist/**',
+    '**/coverage/**',
+    'backend/storage/**',
+    'backend/migrations/**',
+    'backend/drizzle/**',
+    '.wrangler/**',
+  ]),
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {
@@ -23,7 +30,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['**/*.js'],
+    files: ['**/*.js', '**/*.mjs'],
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
@@ -38,8 +45,17 @@ export default defineConfig(
     },
   },
   {
-    files: ['backend/**/*.ts', 'shared/**/*.ts', '*.js'],
+    files: ['backend/**/*.ts', 'shared/**/*.ts', 'scripts/**', '*.js'],
     languageOptions: { globals: globals.node },
+  },
+  {
+    // The database is synchronous, but services stay async at their boundary so that errors are
+    // always rejections and a remote provider can be added without changing every caller.
+    files: ['backend/**/*.ts'],
+    rules: {
+      '@typescript-eslint/await-thenable': 'off',
+      '@typescript-eslint/require-await': 'off',
+    },
   },
   {
     files: ['frontend/public/**/*.js'],

@@ -43,7 +43,8 @@ test('stored script in profile fields is shown as text and never runs', async ({
   watch(stranger);
   await stranger.goto(customer.qrUrl);
   await expect(stranger.getByRole('heading', { name: payload })).toBeVisible();
-  await expect(stranger.getByText('"><svg onload=alert("xss")>')).toBeVisible();
+  // The address is never public (admins see it as text on the pages checked above).
+  await expect(stranger.getByText('"><svg onload=alert("xss")>')).toHaveCount(0);
   await strangerContext.close();
 
   expect(dialogs).toEqual([]);

@@ -283,7 +283,6 @@ describe('security: logging', () => {
 describe('security: production configuration', () => {
   const production = {
     NODE_ENV: 'production',
-    DATABASE_URL: 'postgres://u:p@db:5432/qrcare',
     JWT_ACCESS_SECRET: 'a'.repeat(48),
     OTP_SECRET: 'b'.repeat(48),
     PUBLIC_QR_BASE_URL: 'https://qr.example.vn',
@@ -310,11 +309,7 @@ describe('security: production configuration', () => {
       'OTP_SECRET',
     ],
     ['the same key for sessions and OTPs', { OTP_SECRET: 'a'.repeat(48) }, 'OTP_SECRET'],
-    [
-      'the unchanged deploy example database password',
-      { DATABASE_URL: 'postgres://qrcare:CHANGE-generate-a-random-value@db:5432/qrcare' },
-      'DATABASE_URL',
-    ],
+    ['a guessable setup token', { SETUP_TOKEN: 'short' }, 'SETUP_TOKEN'],
     ['short OTP secret', { OTP_SECRET: 'short' }, 'OTP_SECRET'],
     ['OTPs printed to logs (email)', { EMAIL_PROVIDER: 'console' }, 'EMAIL_PROVIDER'],
     ['OTPs printed to logs (SMS)', { SMS_PROVIDER: 'console' }, 'SMS_PROVIDER'],
@@ -325,7 +320,7 @@ describe('security: production configuration', () => {
     ],
     ['missing QR domain', { PUBLIC_QR_BASE_URL: undefined }, 'PUBLIC_QR_BASE_URL'],
     ['SMTP without host', { SMTP_HOST: undefined }, 'SMTP_HOST'],
-    ['the test-only OTP file', { DEV_OUTBOX_FILE: '/tmp/outbox.jsonl' }, 'DEV_OUTBOX_FILE'],
+    ['the test-only OTP log', { DEV_OUTBOX_LOG: 'true' }, 'DEV_OUTBOX_LOG'],
   ])('refuses to start with %s', (_label, override, variable) => {
     const result = parseEnv({ ...production, ...override });
     expect(result.ok).toBe(false);

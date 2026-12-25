@@ -1,6 +1,4 @@
-import { stdSerializers } from 'pino';
-
-// PostgreSQL error fields that are safe to log: codes and object names, never row values.
+// Database error fields that are safe to log: codes and object names, never row values.
 const SAFE_PG_FIELDS = ['code', 'constraint', 'table', 'column', 'schema', 'routine'] as const;
 
 function pickPgFields(cause: unknown): Record<string, unknown> | undefined {
@@ -30,8 +28,8 @@ function framesOnly(stack: string | undefined): string | undefined {
 
 /**
  * Error serializer for all logs. Database errors otherwise carry the query parameters —
- * emails, phone numbers, names, password hashes — and PostgreSQL's `detail` repeats the
- * offending values ("Key (email)=(a@b.c) already exists"). Only the SQL text (which uses
+ * emails, phone numbers, names, password hashes — and some databases add a `detail` that
+ * repeats the offending values. Only the SQL text (which uses
  * placeholders), error codes and object names are kept.
  */
 export function serializeError(err: unknown): Record<string, unknown> {
@@ -44,7 +42,13 @@ export function serializeError(err: unknown): Record<string, unknown> {
       stack: framesOnly(err.stack),
     };
   }
-  const serialized = stdSerializers.err(err as Error) as unknown as Record<string, unknown>;
-  const { params: _params, detail: _detail, where: _where, ...safe } = serialized;
-  return safe;
+  if (!(err instanceof Error)) return { type: typeof err, message: 'Non-error value thrown' };
+  const code = 'code' in err ? err.code : undefined;
+  return {
+    type: err.name,
+    message: err.message,
+    ...(code !== undefined ? { code } : {}),
+    ...(err.cause instanceof Error ? { cause: serializeError(err.cause) } : {}),
+    stack: framesOnly(err.stack),
+  };
 }

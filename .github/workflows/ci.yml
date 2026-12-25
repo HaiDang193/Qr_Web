@@ -6,38 +6,20 @@ on:
     branches: [main]
   pull_request:
 
-# A newer push to the same branch cancels the older, now-irrelevant run.
+# A newer push to a pull request cancels its older run. Runs on main always finish, because
+# they may be in the middle of a deployment.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
-
-env:
-  # CI-only throwaway values; nothing here is a real secret. The database password
-  # "ci_only_password" is written inline below because service containers cannot read `env`.
-  JWT_ACCESS_SECRET: ci-only-jwt-secret-not-a-real-secret-0000000000
-  OTP_SECRET: ci-only-otp-secret-not-a-real-secret-0000000000
 
 jobs:
   quality:
     name: Lint, types, unit & integration tests, build
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: qrcare
-          POSTGRES_PASSWORD: ci_only_password
-          POSTGRES_DB: qrcare_test
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U qrcare -d qrcare_test"
-          --health-interval 5s --health-timeout 3s --health-retries 20
-    env:
-      TEST_DATABASE_URL: postgres://qrcare:ci_only_password@localhost:5432/qrcare_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,19 +45,7 @@ jobs:
     name: End-to-end tests (real browser)
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: qrcare
-          POSTGRES_PASSWORD: ci_only_password
-          POSTGRES_DB: qrcare_e2e
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U qrcare -d qrcare_e2e"
-          --health-interval 5s --health-timeout 3s --health-retries 20
     env:
-      E2E_DATABASE_URL: postgres://qrcare:ci_only_password@localhost:5432/qrcare_e2e
       # Use Playwright's bundled Chromium (no Microsoft Edge on the Linux runner).
       PW_CHANNEL: ''
     steps:
@@ -99,47 +69,28 @@ jobs:
             test-results/
           retention-days: 7
 
-  docker:
-    name: Production image (build + smoke test)
+  deploy:
+    name: Deploy to Cloudflare
+    # Only after every check passed, only from main, and only once it has been switched on
+    # (see docs/cloudflare.md).
+    needs: [quality, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_DEPLOY == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: qrcare
-          POSTGRES_PASSWORD: ci_only_password
-          POSTGRES_DB: qrcare
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U qrcare -d qrcare"
-          --health-interval 5s --health-timeout 3s --health-retries 20
+    timeout-minutes: 10
+    # Never cancel a deployment half-way or run two at once.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
-      - name: Build the image
-        run: docker build -t qrcare:ci .
-      - name: Start it with a production configuration
-        # Same checks as a real server: the app refuses to start if the configuration is unsafe.
-        run: |
-          docker run -d --name app --network host \
-            -e HOST=127.0.0.1 \
-            -e DATABASE_URL=postgres://qrcare:ci_only_password@127.0.0.1:5432/qrcare \
-            -e APP_ORIGIN=http://localhost:4000 \
-            -e PUBLIC_QR_BASE_URL=https://qrcare.example.vn \
-            -e JWT_ACCESS_SECRET="$(openssl rand -hex 32)" \
-            -e OTP_SECRET="$(openssl rand -hex 32)" \
-            -e EMAIL_PROVIDER=disabled -e SMS_PROVIDER=disabled \
-            qrcare:ci
-      - name: Smoke test
-        run: |
-          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4000/api/health > /dev/null && break; sleep 1; done
-          curl -fs http://127.0.0.1:4000/api/health | grep -q '"database":"up"'
-          curl -fs http://127.0.0.1:4000/admin/users | grep -q '<div id="root">'
-          curl -fsI http://127.0.0.1:4000/login | grep -qi "content-security-policy: default-src 'self'"
-          curl -fsI http://127.0.0.1:4000/login | grep -qi "frame-ancestors 'none'"
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4000/assets/missing.js)" = 404
-          docker exec app node dist/scripts/seed-admin.js admin@ci.example.vn > /dev/null
-          echo "Production image OK"
-      - name: Container logs
-        if: always()
-        run: docker logs app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Health check
+        run: curl -fsS --retry 5 --retry-all-errors --retry-delay 5 https://qranmove.com/api/health

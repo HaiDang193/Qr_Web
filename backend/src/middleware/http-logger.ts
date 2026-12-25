@@ -1,30 +1,28 @@
+import type { RequestHandler } from 'express';
 import { randomUUID } from 'node:crypto';
-import { pinoHttp } from 'pino-http';
 import { logger, redactUrl } from '../utils/logger.js';
-import { serializeError } from '../utils/safe-error.js';
 
-export const httpLogger = pinoHttp({
-  logger,
-  genReqId: (_req, res) => {
-    const id = randomUUID();
-    res.setHeader('X-Request-Id', id);
-    return id;
-  },
-  // Only log what is needed to trace a request. Headers are deliberately excluded because
-  // they carry session cookies.
-  serializers: {
-    req: (req: { id: string; method: string; url: string }) => ({
-      id: req.id,
-      method: req.method,
-      url: redactUrl(req.url),
-    }),
-    res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
-    err: serializeError,
-  },
-  customLogLevel: (_req, res, err) => {
-    if (err || res.statusCode >= 500) return 'error';
-    if (res.statusCode >= 400) return 'warn';
-    return 'info';
-  },
-  autoLogging: { ignore: (req) => req.url === '/api/health' },
-});
+/**
+ * Logs one line per finished request. Headers are deliberately left out because they carry
+ * session cookies, and URLs are redacted because they can contain QR tokens.
+ */
+export const httpLogger: RequestHandler = (req, res, next) => {
+  const id = randomUUID();
+  const url = req.originalUrl;
+  const startedAt = Date.now();
+  req.id = id;
+  res.setHeader('X-Request-Id', id);
+  res.on('finish', () => {
+    if (url === '/api/health') return;
+    const level = res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info';
+    logger[level](
+      {
+        req: { id, method: req.method, url: redactUrl(url) },
+        statusCode: res.statusCode,
+        durationMs: Date.now() - startedAt,
+      },
+      'request completed',
+    );
+  });
+  next();
+};

@@ -1,13 +1,10 @@
-import { existsSync } from 'node:fs';
 import { defineConfig } from 'drizzle-kit';
 
-if (existsSync('.env')) process.loadEnvFile('.env');
-
 export default defineConfig({
-  dialect: 'postgresql',
+  dialect: 'sqlite',
+  driver: 'durable-sqlite',
   schema: './src/db/schema.ts',
-  out: './migrations',
-  dbCredentials: { url: process.env.DATABASE_URL ?? '' },
+  out: './drizzle',
   strict: true,
   verbose: true,
 });

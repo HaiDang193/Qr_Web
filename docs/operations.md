@@ -1,5 +1,7 @@
 # Vận hành QR Care
 
+> **Tài liệu cũ** cho bản PostgreSQL/Docker trên nhánh `main` trước khi chuyển. Bản hiện tại: [cloudflare.md](cloudflare.md).
+
 Dành cho người quản trị máy chủ sau khi đã triển khai theo [deployment.md](deployment.md). Các lệnh dùng alias:
 
 ```bash

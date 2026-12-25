@@ -1,7 +1,7 @@
 import type { AuthUser, ChangePasswordInput, LoginInput } from '@qrcare/shared';
 import { randomUUID } from 'node:crypto';
 import { REFRESH_REUSE_GRACE_MS, REFRESH_TOKEN_TTL_MS } from '../config/auth.js';
-import { db, type DbExecutor } from '../db/client.js';
+import { db, inTransaction, type DbExecutor } from '../db/client.js';
 import type { User } from '../db/schema.js';
 import {
   createRefreshToken,
@@ -50,13 +50,14 @@ export async function toAuthUser(user: User): Promise<AuthUser> {
   };
 }
 
-async function issueSession(
-  user: Pick<User, 'id' | 'role'>,
+/** Stores a new refresh token. Synchronous, so it can take part in a transaction. */
+function startSession(
+  user: Pick<User, 'id'>,
   familyId: string = randomUUID(),
   dbx: DbExecutor = db,
-): Promise<SessionTokens & { refreshTokenId: string }> {
+) {
   const refreshToken = randomToken(32);
-  const row = await createRefreshToken(
+  const row = createRefreshToken(
     {
       userId: user.id,
       familyId,
@@ -65,12 +66,19 @@ async function issueSession(
     },
     dbx,
   );
+  return { refreshToken, refreshTokenId: row.id, familyId };
+}
+
+async function toTokens(
+  user: Pick<User, 'id' | 'role'>,
+  session: ReturnType<typeof startSession>,
+): Promise<SessionTokens> {
   const accessToken = await signAccessToken({
     userId: user.id,
     role: user.role,
-    sessionId: familyId,
+    sessionId: session.familyId,
   });
-  return { accessToken, refreshToken, refreshTokenId: row.id };
+  return { accessToken, refreshToken: session.refreshToken };
 }
 
 export async function login(input: LoginInput): Promise<{ user: AuthUser; tokens: SessionTokens }> {
@@ -102,7 +110,7 @@ export async function login(input: LoginInput): Promise<{ user: AuthUser; tokens
   }
 
   await recordSuccessfulLogin(user.id, now);
-  const tokens = await issueSession(user);
+  const tokens = await toTokens(user, startSession(user));
   logger.info({ userId: user.id, role: user.role }, 'auth.login.success');
   return { user: await toAuthUser(user), tokens };
 }
@@ -135,15 +143,16 @@ export async function refreshSession(rawToken: string | undefined): Promise<Sess
     throw sessionExpired();
   }
 
-  return db.transaction(async (tx) => {
-    const next = await issueSession(user, stored.familyId, tx);
-    const rotated = await markRefreshTokenRotated(stored.id, next.refreshTokenId, now, tx);
+  const session = inTransaction((tx) => {
+    const next = startSession(user, stored.familyId, tx);
+    const rotated = markRefreshTokenRotated(stored.id, next.refreshTokenId, now, tx);
     if (!rotated) {
       // Lost a race with a concurrent refresh; throwing rolls back the token we just made.
       throw new AppError(409, 'REFRESH_CONFLICT', 'Session was refreshed concurrently, retry');
     }
-    return { accessToken: next.accessToken, refreshToken: next.refreshToken };
+    return next;
   });
+  return toTokens(user, session);
 }
 
 export async function logout(rawRefreshToken: string | undefined): Promise<void> {
@@ -175,16 +184,16 @@ export async function changePassword(
 
   const passwordHash = await hashPassword(input.newPassword);
   const now = new Date();
-  const tokens = await db.transaction(async (tx) => {
-    await updatePassword(user.id, passwordHash, { mustChangePassword: false, now }, tx);
-    await revokeAllSessionsForUser(user.id, tx);
-    return issueSession(user, randomUUID(), tx);
+  const session = inTransaction((tx) => {
+    updatePassword(user.id, passwordHash, { mustChangePassword: false, now }, tx);
+    revokeAllSessionsForUser(user.id, tx);
+    return startSession(user, randomUUID(), tx);
   });
 
   logger.info({ userId: user.id }, 'auth.password.changed');
   const updated = { ...user, mustChangePassword: false };
   return {
     user: await toAuthUser(updated),
-    tokens: { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken },
+    tokens: await toTokens(user, session),
   };
 }

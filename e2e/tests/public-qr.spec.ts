@@ -17,13 +17,7 @@ test('a stranger sees only the permitted profile, without logging in (spec §13,
   await page.goto(customer.qrUrl);
 
   await expect(page.getByRole('heading', { name: customer.fullName })).toBeVisible();
-  for (const text of [
-    '15/06/1950',
-    'Nữ',
-    'B+',
-    '50,5 kg',
-    '155 cm',
-  ]) {
+  for (const text of ['15/06/1950', 'Nữ', 'B+', '50,5 kg', '155 cm']) {
     await expect(page.getByText(text, { exact: true })).toBeVisible();
   }
   await expect(page.getByText('12 Lê Lợi, Quận 1, TP. Hồ Chí Minh')).toHaveCount(0);

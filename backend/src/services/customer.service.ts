@@ -16,8 +16,8 @@ import {
   type UpdateFieldVisibility,
   type UpdateSharing,
 } from '@qrcare/shared';
-import { db } from '../db/client.js';
-import type { CustomerProfile, QrCode } from '../db/schema.js';
+import { inTransaction } from '../db/client.js';
+import { profileName, type CustomerProfile, type QrCode } from '../db/schema.js';
 import {
   findCustomerById,
   insertCustomer,
@@ -35,7 +35,7 @@ import { updatePassword } from '../repositories/user.repository.js';
 import { AppError } from '../utils/app-error.js';
 import { sha256 } from '../utils/crypto.js';
 import { generateTemporaryPassword, hashPassword } from '../utils/password.js';
-import { uniqueViolationConstraint } from '../utils/pg-errors.js';
+import { uniqueViolationColumn } from '../utils/db-errors.js';
 import { changedFields, recordAudit } from './audit.service.js';
 import { issueQr, toQrView } from './qr.service.js';
 import { isSharingPaused, toSharingState } from './sharing.js';
@@ -105,7 +105,7 @@ function profileColumns(fields: ProfileFields) {
     ...(fields.publicConditionId !== undefined
       ? { publicConditionId: fields.publicConditionId }
       : {}),
-    fullName: fields.fullName,
+    ...profileName(fields.fullName),
     dateOfBirth: fields.dateOfBirth,
     gender: fields.gender,
     address: fields.address,
@@ -116,15 +116,20 @@ function profileColumns(fields: ProfileFields) {
   };
 }
 
+/** `fullNameSearch` only mirrors `fullName`, so it is not a change of its own. */
+function changedProfileFields(before: CustomerProfile, after: Partial<CustomerProfile>) {
+  return changedFields(before, after).filter((name) => name !== 'fullNameSearch');
+}
+
 /** Converts a duplicate email/phone into a field-level 409 the form can display. */
 function rethrowDuplicate(err: unknown): never {
-  const constraint = uniqueViolationConstraint(err);
-  if (constraint === 'users_email_key') {
+  const column = uniqueViolationColumn(err);
+  if (column === 'users.email') {
     throw new AppError(409, 'EMAIL_TAKEN', 'Email is already in use', [
       { path: 'email', message: 'Email này đã được dùng cho tài khoản khác' },
     ]);
   }
-  if (constraint === 'users_phone_key') {
+  if (column === 'users.phone') {
     throw new AppError(409, 'PHONE_TAKEN', 'Phone number is already in use', [
       { path: 'phone', message: 'Số điện thoại này đã được dùng cho tài khoản khác' },
     ]);
@@ -173,17 +178,17 @@ export async function createCustomer(
 
   try {
     // Account, profile and its first QR code are created together or not at all.
-    const { record, qr } = await db.transaction(async (tx) => {
-      const created = await insertCustomer(
+    const { record, qr } = inTransaction((tx) => {
+      const created = insertCustomer(
         { email: input.email, phone: input.phone, passwordHash, mustChangePassword: true },
         { ...profileColumns(input), publicConsentAt: new Date() },
         tx,
       );
-      await recordAudit(
+      recordAudit(
         { actorUserId: adminId, action: 'CUSTOMER_CREATED', targetUserId: created.user.id },
         tx,
       );
-      const issued = await issueQr(created.user.id, adminId, tx);
+      const issued = issueQr(created.user.id, adminId, tx);
       return { record: created, qr: issued };
     });
     // A generated password is returned exactly once so the admin can hand it over with the
@@ -204,14 +209,14 @@ export async function updateCustomer(
   const userValues = { email: input.email, phone: input.phone };
   const changed = [
     ...changedFields(before.user, userValues),
-    ...changedFields(before.profile, profileValues),
+    ...changedProfileFields(before.profile, profileValues),
   ];
 
   try {
-    await db.transaction(async (tx) => {
-      await updateCustomerUser(id, userValues, tx);
-      await updateCustomerProfile(id, profileValues, tx);
-      await recordAudit(
+    inTransaction((tx) => {
+      updateCustomerUser(id, userValues, tx);
+      updateCustomerProfile(id, profileValues, tx);
+      recordAudit(
         {
           actorUserId: adminId,
           action: 'CUSTOMER_UPDATED',
@@ -238,10 +243,10 @@ export async function setCustomerStatus(
 ): Promise<CustomerDetail> {
   const before = await requireCustomer(id);
   if (before.user.status !== status) {
-    await db.transaction(async (tx) => {
-      await updateCustomerUser(id, { status }, tx);
-      if (status === 'INACTIVE') await revokeAllSessionsForUser(id, tx);
-      await recordAudit(
+    inTransaction((tx) => {
+      updateCustomerUser(id, { status }, tx);
+      if (status === 'INACTIVE') revokeAllSessionsForUser(id, tx);
+      recordAudit(
         {
           actorUserId: adminId,
           action: 'CUSTOMER_STATUS_CHANGED',
@@ -263,13 +268,10 @@ export async function resetCustomerPassword(
   await requireCustomer(id);
   const temporaryPassword = generateTemporaryPassword();
   const passwordHash = await hashPassword(temporaryPassword);
-  await db.transaction(async (tx) => {
-    await updatePassword(id, passwordHash, { mustChangePassword: true, now: new Date() }, tx);
-    await revokeAllSessionsForUser(id, tx);
-    await recordAudit(
-      { actorUserId: adminId, action: 'CUSTOMER_PASSWORD_RESET', targetUserId: id },
-      tx,
-    );
+  inTransaction((tx) => {
+    updatePassword(id, passwordHash, { mustChangePassword: true, now: new Date() }, tx);
+    revokeAllSessionsForUser(id, tx);
+    recordAudit({ actorUserId: adminId, action: 'CUSTOMER_PASSWORD_RESET', targetUserId: id }, tx);
   });
   return { temporaryPassword };
 }
@@ -302,9 +304,9 @@ export async function updateSharing(userId: string, input: UpdateSharing): Promi
       }
     : { publicPausedAt: null, publicPausedUntil: null };
 
-  await db.transaction(async (tx) => {
-    await updateCustomerProfile(userId, values, tx);
-    await recordAudit(
+  inTransaction((tx) => {
+    updateCustomerProfile(userId, values, tx);
+    recordAudit(
       {
         actorUserId: userId,
         action: input.paused ? 'PUBLIC_SHARING_PAUSED' : 'PUBLIC_SHARING_RESUMED',
@@ -330,9 +332,9 @@ export async function updateFieldVisibility(
   { field, hidden }: UpdateFieldVisibility,
 ): Promise<{ hiddenFields: HideableField[] }> {
   await requireCustomer(userId);
-  const hiddenFields = await db.transaction(async (tx) => {
-    const next = await setFieldHidden(userId, field, hidden, tx);
-    await recordAudit(
+  const hiddenFields = inTransaction((tx) => {
+    const next = setFieldHidden(userId, field, hidden, tx);
+    recordAudit(
       {
         actorUserId,
         action: hidden ? 'PUBLIC_FIELD_HIDDEN' : 'PUBLIC_FIELD_SHOWN',
@@ -361,14 +363,14 @@ export async function getScanHistory(userId: string): Promise<ScanHistory> {
 export async function updateOwnProfile(userId: string, input: ProfileFields): Promise<OwnProfile> {
   const before = await requireCustomer(userId);
   const values = profileColumns(input);
-  await db.transaction(async (tx) => {
-    await updateCustomerProfile(userId, values, tx);
-    await recordAudit(
+  inTransaction((tx) => {
+    updateCustomerProfile(userId, values, tx);
+    recordAudit(
       {
         actorUserId: userId,
         action: 'PROFILE_UPDATED_BY_OWNER',
         targetUserId: userId,
-        metadata: { fields: changedFields(before.profile, values) },
+        metadata: { fields: changedProfileFields(before.profile, values) },
       },
       tx,
     );

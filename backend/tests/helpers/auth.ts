@@ -64,9 +64,9 @@ export async function createCustomer(overrides: Parameters<typeof insertUser>[0]
   return user;
 }
 
-export async function loggedInClient(app: Express, identifier: string) {
+export async function loggedInClient(app: Express, identifier: string, password = TEST_PASSWORD) {
   const client = await createClient(app);
-  const res = await client.login(identifier);
+  const res = await client.login(identifier, password);
   if (res.status !== 200) throw new Error(`Login failed in test setup: ${res.status}`);
   return client;
 }

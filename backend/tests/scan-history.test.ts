@@ -143,10 +143,10 @@ describe('scan history', () => {
   });
 
   it('stores nothing about the person who scanned', async () => {
-    const columns = await db.execute<{ column_name: string }>(sql`
-      SELECT column_name FROM information_schema.columns WHERE table_name = 'qr_scan_events'
-    `);
-    expect(columns.rows.map((c) => c.column_name).sort()).toEqual(
+    const columns = db.all<{ name: string }>(
+      sql`SELECT name FROM pragma_table_info('qr_scan_events')`,
+    );
+    expect(columns.map((c) => c.name).sort()).toEqual(
       ['created_at', 'id', 'kind', 'qr_code_id', 'user_id'].sort(),
     );
   });
@@ -179,12 +179,10 @@ describe('scan history', () => {
 
   it('is deleted after 90 days', async () => {
     await scan();
-    const [qr] = await db
-      .execute<{ id: string }>(sql`SELECT id FROM qr_codes WHERE user_id = ${customerId}`)
-      .then((r) => r.rows);
+    const qr = db.get<{ id: string }>(sql`SELECT id FROM qr_codes WHERE user_id = ${customerId}`);
     await db.insert(qrScanEvents).values({
       userId: customerId,
-      qrCodeId: qr!.id,
+      qrCodeId: qr.id,
       kind: 'VIEW',
       createdAt: new Date(Date.now() - 91 * 24 * 3600_000),
     });

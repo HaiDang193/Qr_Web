@@ -1,5 +1,7 @@
 # Triển khai QR Care lên production
 
+> **Tài liệu cũ** cho bản PostgreSQL/Docker trên nhánh `main` trước khi chuyển. Bản hiện tại: [cloudflare.md](cloudflare.md).
+
 Tài liệu cho người đưa QR Care lên máy chủ thật. Vận hành hằng ngày (sao lưu, giám sát, xử lý sự cố) nằm ở [operations.md](operations.md).
 
 > Bản demo hiện chạy trên laptop Windows tại `https://qranmove.com`. Dùng các script PowerShell trong [README](../README.md) để vận hành. Phần dưới dành cho phương án chuyển sang VPS trong tương lai.

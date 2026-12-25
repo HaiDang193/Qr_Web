@@ -1,9 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { backendEnv, E2E, ROOT_DIR } from './support/config.js';
+import { E2E, ROOT_DIR } from './support/config.js';
 
-// Both servers import the compiled shared package. Fail with a clear message instead of a
+// The Worker imports the compiled shared package. Fail with a clear message instead of a
 // module-not-found error deep inside a server log.
 if (!existsSync(join(ROOT_DIR, 'shared', 'dist', 'index.js'))) {
   throw new Error('shared/dist is missing: run the suite with "npm run test:e2e" (it builds it).');
@@ -47,26 +47,13 @@ export default defineConfig({
       use: { ...devices['Pixel 7'], ...(channel ? { channel } : {}) },
     },
   ],
-  webServer: [
-    {
-      command: 'npx tsx e2e/scripts/start-backend.ts',
-      cwd: ROOT_DIR,
-      url: `${E2E.apiUrl}/api/health`,
-      env: backendEnv(),
-      reuseExistingServer: false,
-      timeout: 120_000,
-      stdout: 'pipe',
-    },
-    {
-      // The production build (with its Content-Security-Policy), served by `vite preview`.
-      // `shared` is built once beforehand by `npm run test:e2e`, not here: both servers start
-      // together, and rebuilding it here would rewrite files the API is loading.
-      command: `npm run build -w frontend && npm run preview -w frontend -- --port ${E2E.webPort} --strictPort`,
-      cwd: ROOT_DIR,
-      url: E2E.webUrl,
-      env: { VITE_API_PROXY_TARGET: E2E.apiUrl },
-      reuseExistingServer: false,
-      timeout: 180_000,
-    },
-  ],
+  webServer: {
+    // The production frontend and Worker bundle on the local Cloudflare runtime.
+    command: 'npm run build -w frontend && npx tsx e2e/scripts/start-worker.ts',
+    cwd: ROOT_DIR,
+    url: E2E.readyUrl,
+    reuseExistingServer: false,
+    timeout: 180_000,
+    stdout: 'pipe',
+  },
 });

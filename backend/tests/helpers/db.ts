@@ -1,27 +1,34 @@
-import { sql } from 'drizzle-orm';
 import { db } from '../../src/db/client.js';
 import {
+  auditLogs,
   customerProfiles,
+  medicalContent,
+  otpVerifications,
+  profileName,
+  qrCodes,
+  qrScanEvents,
+  refreshTokens,
+  storedObjects,
   users,
   type NewCustomerProfile,
   type NewUser,
 } from '../../src/db/schema.js';
 
 export async function resetDatabase(): Promise<void> {
-  await db.execute(sql`
-    TRUNCATE qr_scan_events, audit_logs, otp_verifications, refresh_tokens, qr_codes, customer_profiles, users
-    RESTART IDENTITY CASCADE
-  `);
-}
-
-/** Postgres error code (e.g. 23505 unique_violation) from a raw or Drizzle-wrapped error. */
-export function pgErrorCode(err: unknown): string | undefined {
-  let current: unknown = err;
-  while (current && typeof current === 'object') {
-    if ('code' in current && typeof current.code === 'string') return current.code;
-    current = 'cause' in current ? current.cause : undefined;
+  // Children first, because of the foreign keys.
+  for (const table of [
+    qrScanEvents,
+    auditLogs,
+    otpVerifications,
+    refreshTokens,
+    qrCodes,
+    customerProfiles,
+    users,
+    medicalContent,
+    storedObjects,
+  ]) {
+    db.delete(table).run();
   }
-  return undefined;
 }
 
 let counter = 0;
@@ -48,11 +55,11 @@ export async function insertCustomerProfile(
     .insert(customerProfiles)
     .values({
       userId,
-      fullName: 'Nguyễn Văn A',
       dateOfBirth: '2006-03-19',
       gender: 'MALE',
       familyPhone: '+84912345678',
       ...overrides,
+      ...profileName(overrides.fullName ?? 'Nguyễn Văn A'),
     })
     .returning();
   return profile!;
