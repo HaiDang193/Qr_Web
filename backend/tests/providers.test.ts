@@ -1,7 +1,7 @@
 import { createServer, type Server, type Socket } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
-import { pool } from '../src/db/client.js';
+import { db } from '../src/db/client.js';
 import { clearDevOutbox, devOutbox } from '../src/providers/dev-outbox.js';
 import {
   createEmailProvider,
@@ -153,7 +153,9 @@ describe('health check', () => {
   });
 
   it('reports 503 when the database is unreachable', async () => {
-    vi.spyOn(pool, 'query').mockRejectedValueOnce(new Error('connection refused'));
+    vi.spyOn(db, 'get').mockImplementationOnce(() => {
+      throw new Error('storage unavailable');
+    });
     const res = await request(createApp()).get('/api/health');
     expect(res.status).toBe(503);
     expect(res.body).toEqual({

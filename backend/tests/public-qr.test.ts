@@ -1,13 +1,11 @@
 import { calculateAge } from '@qrcare/shared';
-import { eq, sql } from 'drizzle-orm';
-import { rm } from 'node:fs/promises';
+import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
-import { env } from '../src/config/env.js';
 import { db } from '../src/db/client.js';
-import { customerProfiles } from '../src/db/schema.js';
+import { customerProfiles, medicalContent } from '../src/db/schema.js';
 import {
   createAdmin,
   createClient,
@@ -47,7 +45,6 @@ async function scan(value: string) {
 describe('public QR profile', () => {
   beforeEach(async () => {
     await resetDatabase();
-    await rm(env.STORAGE_LOCAL_DIR, { recursive: true, force: true });
     await createAdmin({ email: 'admin@example.com' });
     admin = await loggedInClient(app, 'admin@example.com');
     const created = await admin.post('/api/admin/users', {
@@ -105,10 +102,7 @@ describe('public QR profile', () => {
 
   it('keeps historical assignments private and publishes only the selected profile field', async () => {
     const legacy = JSON.stringify({ [customerId]: 'epilepsy', current_user: 'trauma' });
-    await db.execute(sql`
-      INSERT INTO app_storage.medical_content (key, data) VALUES ('user_conditions', ${legacy}::jsonb)
-      ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data
-    `);
+    await db.insert(medicalContent).values({ key: 'user_conditions', data: JSON.parse(legacy) });
     const catalog = await request(app).get('/api/medical-content');
     expect(catalog.status).toBe(200);
     expect(Object.keys(catalog.body.data).sort()).toEqual(['conditions', 'disclaimer']);

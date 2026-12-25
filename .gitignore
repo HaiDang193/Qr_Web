@@ -11,11 +11,18 @@ coverage/
 .env.*
 !.env.example
 deploy/production.env
+.dev.vars*
+!.dev.vars.example
+# Exported customer data and setup token while moving to Cloudflare
+cloudflare-data/
 # Cloudflare Tunnel credentials
 _cloudflared/
 
 # Local file storage (avatars uploaded in development)
 backend/storage/
+
+# Local Cloudflare runtime (development database)
+.wrangler/
 
 # Logs
 logs/

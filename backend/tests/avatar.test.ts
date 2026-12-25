@@ -1,29 +1,25 @@
 import { eq } from 'drizzle-orm';
-import { readdir, rm } from 'node:fs/promises';
-import { join } from 'node:path';
 import sharp from 'sharp';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
-import { env } from '../src/config/env.js';
 import { db } from '../src/db/client.js';
-import { auditLogs, customerProfiles } from '../src/db/schema.js';
+import { auditLogs, customerProfiles, storedObjects } from '../src/db/schema.js';
 import { createAdmin, createCustomer, loggedInClient, type TestClient } from './helpers/auth.js';
 import { resetDatabase } from './helpers/db.js';
 
 const app = createApp();
-const avatarDir = join(env.STORAGE_LOCAL_DIR, 'avatars');
 
 function solidImage(width: number, height: number) {
   return sharp({ create: { width, height, channels: 3, background: '#0f766e' } });
 }
 
-async function storedAvatarFiles(): Promise<string[]> {
-  try {
-    return await readdir(avatarDir);
-  } catch {
-    return [];
-  }
+function storedAvatarFiles(): string[] {
+  return db
+    .select({ key: storedObjects.key })
+    .from(storedObjects)
+    .all()
+    .map((row) => row.key);
 }
 
 let admin: TestClient;
@@ -39,7 +35,6 @@ function upload(file: Buffer, filename = 'photo.png', contentType = 'image/png')
 describe('avatars', () => {
   beforeEach(async () => {
     await resetDatabase();
-    await rm(env.STORAGE_LOCAL_DIR, { recursive: true, force: true });
     await createAdmin({ email: 'admin@example.com' });
     customerId = (await createCustomer({ email: 'c@example.com' })).id;
     admin = await loggedInClient(app, 'admin@example.com');
@@ -81,17 +76,17 @@ describe('avatars', () => {
 
   it('never uses the client file name for storage', async () => {
     await upload(await solidImage(200, 200).png().toBuffer(), '../../etc/passwd.png');
-    const files = await storedAvatarFiles();
+    const files = storedAvatarFiles();
     expect(files).toHaveLength(1);
-    expect(files[0]).toMatch(/^[A-Za-z0-9_-]{24}\.webp$/);
+    expect(files[0]).toMatch(/^avatars\/[A-Za-z0-9_-]{24}\.webp$/);
   });
 
   it('replaces the previous file when a new avatar is uploaded', async () => {
     await upload(await solidImage(200, 200).png().toBuffer());
-    const first = await storedAvatarFiles();
+    const first = storedAvatarFiles();
     const res = await upload(await solidImage(300, 300).webp().toBuffer(), 'b.webp', 'image/webp');
     expect(res.status).toBe(200);
-    const second = await storedAvatarFiles();
+    const second = storedAvatarFiles();
     expect(second).toHaveLength(1);
     expect(second[0]).not.toBe(first[0]);
   });
@@ -110,7 +105,7 @@ describe('avatars', () => {
     const res = await upload(file);
     expect(res.status).toBe(status);
     expect(res.body.code).toBe(code);
-    expect(await storedAvatarFiles()).toHaveLength(0);
+    expect(storedAvatarFiles()).toHaveLength(0);
   });
 
   it('rejects images that are too small', async () => {
@@ -163,7 +158,7 @@ describe('avatars', () => {
       .set('X-CSRF-Token', admin.csrfToken);
     expect(res.status).toBe(200);
     expect(res.body.data.customer.profile).toMatchObject({ hasAvatar: false, avatarVersion: null });
-    expect(await storedAvatarFiles()).toHaveLength(0);
+    expect(storedAvatarFiles()).toHaveLength(0);
     expect((await admin.get(`/api/admin/users/${customerId}/avatar`)).status).toBe(404);
   });
 

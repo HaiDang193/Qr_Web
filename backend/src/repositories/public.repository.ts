@@ -7,8 +7,8 @@ import { customerProfiles, qrCodes, users } from '../db/schema.js';
  * holds: the code is ACTIVE, the account is an ACTIVE customer, and the customer consented
  * to public display. Any failing condition yields undefined — callers must not distinguish.
  */
-export async function findPublicProfileByToken(token: string) {
-  const [row] = await db
+export function findPublicProfileByToken(token: string) {
+  const row = db
     .select({
       userId: users.id,
       qrCodeId: qrCodes.id,
@@ -36,6 +36,7 @@ export async function findPublicProfileByToken(token: string) {
         eq(users.status, 'ACTIVE'),
         isNotNull(customerProfiles.publicConsentAt),
       ),
-    );
+    )
+    .get();
   return row;
 }

@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { getAuth } from '../middleware/authenticate.js';
-import type { StoredObject } from '../providers/storage/index.js';
+import type { StoredObject } from '../providers/storage.js';
 import * as avatars from '../services/avatar.service.js';
 import { AppError } from '../utils/app-error.js';
 import { customerId } from './params.js';

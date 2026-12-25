@@ -1,5 +1,7 @@
 # QR Care trên Oracle Cloud
 
+> **Tài liệu cũ** cho bản PostgreSQL/Docker trên nhánh `main` trước khi chuyển. Bản hiện tại: [cloudflare.md](cloudflare.md).
+
 Kế hoạch Oracle đã tạm dừng. Hướng dẫn dưới đây dành cho lần diễn tập trên một VM Ubuntu riêng trong tương lai, dùng dữ liệu thử và truy cập qua SSH. Bản demo hiện dùng laptop và tên miền riêng. [Vận hành trên Windows](../README.md)
 
 ## Tạo VM

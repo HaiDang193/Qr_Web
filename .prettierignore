@@ -5,3 +5,6 @@ package-lock.json
 backend/migrations/meta
 backend/storage
 .vs
+backend/drizzle
+.wrangler
+cloudflare-data

@@ -1,37 +1,26 @@
-import { sql } from 'drizzle-orm';
-import { db, type DbExecutor } from '../db/client.js';
+import { eq } from 'drizzle-orm';
+import { db, inTransaction, type DbExecutor } from '../db/client.js';
+import { medicalContent } from '../db/schema.js';
 
-export async function getMedicalStore(key: string): Promise<unknown> {
-  const result = await db.execute<{ data: unknown }>(sql`
-    SELECT data FROM app_storage.medical_content WHERE key = ${key} LIMIT 1
-  `);
-  return result.rows[0]?.data ?? null;
+export function getMedicalStore(key: string): unknown {
+  return db.select().from(medicalContent).where(eq(medicalContent.key, key)).get()?.data ?? null;
 }
 
-async function saveMedicalStore(key: string, data: unknown, tx: DbExecutor): Promise<void> {
-  await tx.execute(sql`
-    INSERT INTO app_storage.medical_content (key, data, updated_at)
-    VALUES (${key}, ${JSON.stringify(data)}::jsonb, NOW())
-    ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()
-  `);
+function saveMedicalStore(key: string, data: unknown, tx: DbExecutor): void {
+  const updatedAt = new Date();
+  tx.insert(medicalContent)
+    .values({ key, data, updatedAt })
+    .onConflictDoUpdate({ target: medicalContent.key, set: { data, updatedAt } })
+    .run();
 }
 
-export async function getMedicalCatalog() {
-  const [conditions, disclaimer] = await Promise.all([
-    getMedicalStore('conditions'),
-    getMedicalStore('disclaimer'),
-  ]);
-  return { conditions, disclaimer };
+export function getMedicalCatalog() {
+  return { conditions: getMedicalStore('conditions'), disclaimer: getMedicalStore('disclaimer') };
 }
 
-export async function updateMedicalCatalog(payload: {
-  conditions?: unknown;
-  disclaimer?: unknown;
-}) {
-  await db.transaction(async (tx) => {
-    if (payload.conditions !== undefined)
-      await saveMedicalStore('conditions', payload.conditions, tx);
-    if (payload.disclaimer !== undefined)
-      await saveMedicalStore('disclaimer', payload.disclaimer, tx);
+export function updateMedicalCatalog(payload: { conditions?: unknown; disclaimer?: unknown }) {
+  inTransaction((tx) => {
+    if (payload.conditions !== undefined) saveMedicalStore('conditions', payload.conditions, tx);
+    if (payload.disclaimer !== undefined) saveMedicalStore('disclaimer', payload.disclaimer, tx);
   });
 }

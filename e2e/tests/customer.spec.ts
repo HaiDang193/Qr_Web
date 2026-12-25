@@ -46,11 +46,12 @@ test('a customer replaces the default password, edits the profile and stays out 
   await expect(page.getByText('45 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội')).toBeVisible();
   await expect(page.getByText('52 kg')).toBeVisible();
 
-  // The public QR page shows the customer's own edits.
+  // The public QR page shows the customer's own edits, but never the address.
   const stranger = await anonymousContext(page.context().browser()!);
   const publicPage = await stranger.newPage();
   await publicPage.goto(customer.qrUrl);
-  await expect(publicPage.getByText('45 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội')).toBeVisible();
+  await expect(publicPage.getByText('52 kg')).toBeVisible();
+  await expect(publicPage.getByText('45 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội')).toHaveCount(0);
   await stranger.close();
 
   // Admin pages are off-limits in the browser and at the API.

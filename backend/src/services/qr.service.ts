@@ -1,19 +1,18 @@
 import type { CustomerQrInfo, QrCodeView } from '@qrcare/shared';
 import QRCode, { type QRCodeRenderersOptions } from 'qrcode';
 import { env } from '../config/env.js';
-import { db, type DbExecutor } from '../db/client.js';
+import { inTransaction, type DbExecutor } from '../db/client.js';
 import type { QrCode } from '../db/schema.js';
 import { findCustomerById } from '../repositories/customer.repository.js';
 import {
   findActiveQr,
   insertQr,
   listQrCodes,
-  lockCustomerForQrChange,
   revokeQrById,
 } from '../repositories/qr.repository.js';
 import { AppError } from '../utils/app-error.js';
 import { randomToken } from '../utils/crypto.js';
-import { uniqueViolationConstraint } from '../utils/pg-errors.js';
+import { uniqueViolationColumn } from '../utils/db-errors.js';
 import { recordAudit } from './audit.service.js';
 
 /**
@@ -56,17 +55,14 @@ async function requireCustomerName(customerId: string): Promise<string> {
  * Creates the active QR code for a customer inside an existing transaction. The partial
  * unique index guarantees a second concurrent ACTIVE code fails instead of slipping in.
  */
-export async function issueQr(
+export function issueQr(
   customerId: string,
   adminId: string,
   tx: DbExecutor,
   previousQrId: string | null = null,
-): Promise<QrCode> {
-  const qr = await insertQr(
-    { userId: customerId, token: generateQrToken(), createdById: adminId },
-    tx,
-  );
-  await recordAudit(
+): QrCode {
+  const qr = insertQr({ userId: customerId, token: generateQrToken(), createdById: adminId }, tx);
+  recordAudit(
     {
       actorUserId: adminId,
       action: previousQrId ? 'QR_REGENERATED' : 'QR_GENERATED',
@@ -86,28 +82,25 @@ export async function getCustomerQr(customerId: string): Promise<CustomerQrInfo>
   return { current: history.find((qr) => qr.status === 'ACTIVE') ?? null, history };
 }
 
-/** Runs a QR change with the customer locked, so concurrent changes happen one at a time. */
-async function withCustomerLocked(
-  customerId: string,
-  change: (tx: DbExecutor) => Promise<void>,
-): Promise<CustomerQrInfo> {
+/** Transactions run one at a time, so two concurrent changes can never both see "no code". */
+function changeQr(customerId: string, change: (tx: DbExecutor) => void): Promise<CustomerQrInfo> {
   try {
-    await db.transaction(async (tx) => {
-      if (!(await lockCustomerForQrChange(customerId, tx))) throw customerNotFound();
-      await change(tx);
+    inTransaction((tx) => {
+      if (!findCustomerById(customerId, tx)) throw customerNotFound();
+      change(tx);
     });
   } catch (err) {
     // Safety net: the database index still forbids two active codes.
-    if (uniqueViolationConstraint(err) === 'qr_codes_one_active_per_user') throw qrAlreadyActive();
+    if (uniqueViolationColumn(err) === 'qr_codes.user_id') throw qrAlreadyActive();
     throw err;
   }
   return getCustomerQr(customerId);
 }
 
 export function generateQr(adminId: string, customerId: string): Promise<CustomerQrInfo> {
-  return withCustomerLocked(customerId, async (tx) => {
-    if (await findActiveQr(customerId, tx)) throw qrAlreadyActive();
-    await issueQr(customerId, adminId, tx);
+  return changeQr(customerId, (tx) => {
+    if (findActiveQr(customerId, tx)) throw qrAlreadyActive();
+    issueQr(customerId, adminId, tx);
   });
 }
 
@@ -124,19 +117,19 @@ function qrAlreadyActive() {
  * stops exposing the profile immediately.
  */
 export function regenerateQr(adminId: string, customerId: string): Promise<CustomerQrInfo> {
-  return withCustomerLocked(customerId, async (tx) => {
-    const current = await findActiveQr(customerId, tx);
-    if (current) await revokeQrById(current.id, adminId, new Date(), tx);
-    await issueQr(customerId, adminId, tx, current?.id ?? null);
+  return changeQr(customerId, (tx) => {
+    const current = findActiveQr(customerId, tx);
+    if (current) revokeQrById(current.id, adminId, new Date(), tx);
+    issueQr(customerId, adminId, tx, current?.id ?? null);
   });
 }
 
 export function revokeQr(adminId: string, customerId: string): Promise<CustomerQrInfo> {
-  return withCustomerLocked(customerId, async (tx) => {
-    const current = await findActiveQr(customerId, tx);
+  return changeQr(customerId, (tx) => {
+    const current = findActiveQr(customerId, tx);
     if (!current) throw noActiveQr();
-    await revokeQrById(current.id, adminId, new Date(), tx);
-    await recordAudit(
+    revokeQrById(current.id, adminId, new Date(), tx);
+    recordAudit(
       {
         actorUserId: adminId,
         action: 'QR_REVOKED',

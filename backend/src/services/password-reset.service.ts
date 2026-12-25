@@ -8,7 +8,7 @@ import {
 } from '@qrcare/shared';
 import { createHmac, randomInt } from 'node:crypto';
 import { env } from '../config/env.js';
-import { db } from '../db/client.js';
+import { inTransaction } from '../db/client.js';
 import type { User } from '../db/schema.js';
 import { emailProvider } from '../providers/email/index.js';
 import { smsProvider } from '../providers/sms/index.js';
@@ -126,10 +126,10 @@ export async function requestPasswordReset(identifier: LoginIdentifier): Promise
   }
 
   const code = generateOtp();
-  await db.transaction(async (tx) => {
-    await deleteOtpsBefore(user.id, new Date(now.getTime() - OTP_RETENTION_MS), tx);
-    await invalidateOpenOtps(user.id, now, tx);
-    await insertOtp(
+  inTransaction((tx) => {
+    deleteOtpsBefore(user.id, new Date(now.getTime() - OTP_RETENTION_MS), tx);
+    invalidateOpenOtps(user.id, now, tx);
+    insertOtp(
       {
         userId: user.id,
         channel,
@@ -178,16 +178,16 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
   const passwordHash = await hashPassword(input.newPassword);
   const now = new Date();
 
-  await db.transaction(async (tx) => {
-    const userId = await consumeResetToken(sha256(input.resetToken), now, tx);
-    const user = userId ? await findUserById(userId, tx) : undefined;
+  inTransaction((tx) => {
+    const userId = consumeResetToken(sha256(input.resetToken), now, tx);
+    const user = userId ? findUserById(userId, tx) : undefined;
     if (!user || user.status !== 'ACTIVE') {
       throw new AppError(400, 'RESET_TOKEN_INVALID', 'The reset session is invalid or has expired');
     }
-    await updatePassword(user.id, passwordHash, { mustChangePassword: false, now }, tx);
-    await revokeAllSessionsForUser(user.id, tx);
-    await invalidateOpenOtps(user.id, now, tx);
-    await recordAudit(
+    updatePassword(user.id, passwordHash, { mustChangePassword: false, now }, tx);
+    revokeAllSessionsForUser(user.id, tx);
+    invalidateOpenOtps(user.id, now, tx);
+    recordAudit(
       { actorUserId: user.id, action: 'PASSWORD_RESET_BY_OTP', targetUserId: user.id },
       tx,
     );

@@ -1,4 +1,3 @@
-import { appendFileSync } from 'node:fs';
 import { env } from '../config/env.js';
 import { logger } from '../utils/logger.js';
 
@@ -23,7 +22,7 @@ export function deliverToDevOutbox(message: Omit<OutboxMessage, 'sentAt'>): void
   messages.push(entry);
   if (messages.length > MAX_MESSAGES) messages.shift();
   // End-to-end tests read OTPs from here (the setting is refused in production).
-  if (env.DEV_OUTBOX_FILE) appendFileSync(env.DEV_OUTBOX_FILE, `${JSON.stringify(entry)}\n`);
+  if (env.DEV_OUTBOX_LOG) console.log(`DEV_OUTBOX ${JSON.stringify(entry)}`);
   logger.warn(
     { devOutbox: { channel: message.channel, to: message.to, subject: message.subject } },
     `[DEV ${message.channel}] ${message.text}`,

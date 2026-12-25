@@ -1,14 +1,6 @@
 import { QR_TOKEN_PATTERN, type PublicProfile } from '@qrcare/shared';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Lock,
-  Phone,
-  QrCode,
-  ShieldAlert,
-  ShieldCheck,
-  Siren,
-  WifiOff,
-} from 'lucide-react';
+import { Lock, Phone, QrCode, ShieldAlert, ShieldCheck, Siren, WifiOff } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { getApiError } from '../../api/client';

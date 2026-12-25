@@ -9,6 +9,8 @@ export interface AuthContext {
 
 declare module 'express-serve-static-core' {
   interface Request {
+    /** Random id, also sent as X-Request-Id, to find a request in the logs. */
+    id?: string;
     /** Set by the `authenticate` middleware. */
     auth?: AuthContext;
   }

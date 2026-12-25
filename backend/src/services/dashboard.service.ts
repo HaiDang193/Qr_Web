@@ -1,26 +1,28 @@
 import type { DailyCount, DashboardStats, DashboardTrends, MonthlyCount } from '@qrcare/shared';
-import { and, eq, gte, sql } from 'drizzle-orm';
+import { and, count, eq, gte, sql, type AnyColumn } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { qrCodes, users } from '../db/schema.js';
-import { dailyScanCounts } from '../repositories/scan.repository.js';
+import { dailyScanCounts, vietnamDate } from '../repositories/scan.repository.js';
 
 export async function getDashboardStats(): Promise<DashboardStats> {
-  const [[customers], [qr]] = await Promise.all([
-    db
-      .select({
-        total: sql<number>`count(*)::int`,
-        active: sql<number>`(count(*) FILTER (WHERE ${users.status} = 'ACTIVE'))::int`,
-        inactive: sql<number>`(count(*) FILTER (WHERE ${users.status} = 'INACTIVE'))::int`,
-      })
-      .from(users)
-      .where(eq(users.role, 'CUSTOMER')),
-    db
-      .select({
-        active: sql<number>`(count(*) FILTER (WHERE ${qrCodes.status} = 'ACTIVE'))::int`,
-        revoked: sql<number>`(count(*) FILTER (WHERE ${qrCodes.status} = 'REVOKED'))::int`,
-      })
-      .from(qrCodes),
-  ]);
+  const statusCount = (column: AnyColumn, value: string) =>
+    sql<number>`count(*) FILTER (WHERE ${column} = ${value})`;
+  const customers = db
+    .select({
+      total: count(),
+      active: statusCount(users.status, 'ACTIVE'),
+      inactive: statusCount(users.status, 'INACTIVE'),
+    })
+    .from(users)
+    .where(eq(users.role, 'CUSTOMER'))
+    .get();
+  const qr = db
+    .select({
+      active: statusCount(qrCodes.status, 'ACTIVE'),
+      revoked: statusCount(qrCodes.status, 'REVOKED'),
+    })
+    .from(qrCodes)
+    .get();
 
   return {
     totalCustomers: customers?.total ?? 0,
@@ -32,8 +34,6 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 }
 
 const TIME_ZONE = 'Asia/Ho_Chi_Minh';
-// Inlined as a constant (not a bind parameter) so GROUP BY matches the selected expression.
-const VN_ZONE_SQL = sql.raw(`'${TIME_ZONE}'`);
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TREND_DAYS = 30;
 const TREND_MONTHS = 12;
@@ -79,12 +79,12 @@ function vietnamMidnight(date: string): Date {
 export async function getDashboardTrends(now = new Date()): Promise<DashboardTrends> {
   const days = lastDays(now, TREND_DAYS);
   const months = lastMonths(now, TREND_MONTHS);
-  const month = sql<string>`to_char(${users.createdAt} AT TIME ZONE ${VN_ZONE_SQL}, 'YYYY-MM')`;
+  const month = vietnamDate(users.createdAt, '%Y-%m');
 
   const [scanRows, customerRows] = await Promise.all([
     dailyScanCounts(vietnamMidnight(days[0] ?? '1970-01-01')),
     db
-      .select({ month, count: sql<number>`count(*)::int` })
+      .select({ month, count: sql<number>`count(*)` })
       .from(users)
       .where(
         and(

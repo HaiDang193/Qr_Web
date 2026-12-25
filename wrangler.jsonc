@@ -1,0 +1,38 @@
+{
+  // The whole of QR Care on Cloudflare: website, API and database. See docs/cloudflare.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "qrcare",
+  "main": "backend/src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // The built frontend. The Worker answers every request so it can add security headers.
+  "assets": { "directory": "frontend/dist", "binding": "ASSETS", "run_worker_first": true },
+
+  // The API and its SQLite database. Never rename or delete the class: the data lives in it.
+  "durable_objects": { "bindings": [{ "name": "API", "class_name": "QrCareApi" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["QrCareApi"] }],
+
+  // Re-encodes uploaded avatars.
+  "images": { "binding": "IMAGES" },
+
+  // Deletes expired sessions, codes and old scan history every six hours (UTC).
+  "triggers": { "crons": ["0 */6 * * *"] },
+
+  // Not secret. Secrets (JWT_ACCESS_SECRET, OTP_SECRET) are set with `wrangler secret put`.
+  "vars": {
+    "NODE_ENV": "production",
+    "APP_ORIGIN": "https://qranmove.com",
+    "PUBLIC_QR_BASE_URL": "https://qranmove.com",
+    "TRUST_PROXY": "1",
+    "EMAIL_PROVIDER": "disabled",
+    "SMS_PROVIDER": "disabled",
+  },
+
+  // The default "browser" build of qrcode cannot render PNG files on a server.
+  "alias": { "qrcode": "qrcode/lib/server.js" },
+  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }],
+  // Our own log lines hide QR tokens. Cloudflare's per-request "invocation logs" would record
+  // full URLs, including the secret part of every QR link, so they must stay off.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+}

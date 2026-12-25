@@ -26,7 +26,7 @@ Base path: `/api`. Mọi response là JSON:
 | POST   | `/verify-otp`      | Công khai      | `{ identifier, otp }` → `{ resetToken }` (hết hạn sau 15 phút, dùng 1 lần)                               |
 | POST   | `/reset-password`  | Công khai      | `{ resetToken, newPassword }` — đặt mật khẩu, thu hồi mọi phiên                                          |
 
-Khôi phục mật khẩu: chỉ tài khoản khách hàng đang hoạt động nhận được mã (admin dùng CLI). `forgot-password` trả **cùng một** response dù tài khoản có tồn tại hay không. OTP 6 số, hết hạn 10 phút, tối đa 5 lần nhập, gửi lại sau 60 giây, tối đa 5 mã/giờ/tài khoản; giới hạn IP 5 yêu cầu gửi mã và 20 lần xác nhận / 15 phút. Lỗi: `OTP_INVALID` (400, chung cho sai/hết hạn/hết lượt), `RESET_TOKEN_INVALID` (400), `EMAIL_UNAVAILABLE` / `SMS_UNAVAILABLE` (503 khi kênh bị tắt trong cấu hình).
+Khôi phục mật khẩu: chỉ tài khoản khách hàng đang hoạt động nhận được mã (admin dùng `npm run setup -- admin`). `forgot-password` trả **cùng một** response dù tài khoản có tồn tại hay không. OTP 6 số, hết hạn 10 phút, tối đa 5 lần nhập, gửi lại sau 60 giây, tối đa 5 mã/giờ/tài khoản; giới hạn IP 5 yêu cầu gửi mã và 20 lần xác nhận / 15 phút. Lỗi: `OTP_INVALID` (400, chung cho sai/hết hạn/hết lượt), `RESET_TOKEN_INVALID` (400), `EMAIL_UNAVAILABLE` / `SMS_UNAVAILABLE` (503 khi kênh bị tắt trong cấu hình).
 
 Mã lỗi: `INVALID_CREDENTIALS` (401), `ACCOUNT_LOCKED` (423, `details.retryAfterSeconds`), `ACCOUNT_INACTIVE` (403 khi đăng nhập / 401 khi đang dùng), `UNAUTHENTICATED` (401), `SESSION_EXPIRED` (401), `REFRESH_CONFLICT` (409), `INVALID_CURRENT_PASSWORD` (400), `PASSWORD_CHANGE_REQUIRED` (403), `RATE_LIMITED` (429).
 
@@ -116,3 +116,12 @@ Header: `X-Robots-Tag: noindex, nofollow, noarchive`, `Cache-Control: no-store`,
 | GET    | `/scans`            | `{ last7Days, recent: [{ at, kind }] }` — 20 sự kiện gần nhất (`VIEW`, `CALL_FAMILY`)                                                                                                     |
 
 Không có tham số `:id` — khách hàng chỉ truy cập được dữ liệu của chính mình. Các trường khác gửi lên (email, role, avatar, tuổi…) bị bỏ qua.
+
+## Cài đặt — `/api/setup`
+
+Chỉ tồn tại khi có secret `SETUP_TOKEN`; thiếu hoặc sai token thì trả lời như một đường dẫn không tồn tại. Dùng qua `npm run setup` (xem [cloudflare.md](cloudflare.md)), header `Authorization: Bearer <SETUP_TOKEN>`.
+
+| Method | Path      | Mô tả                                                                                          |
+| ------ | --------- | ---------------------------------------------------------------------------------------------- |
+| POST   | `/import` | Nạp dữ liệu từ bản PostgreSQL cũ. Tất cả hoặc không gì cả; `409 NOT_EMPTY` nếu đã có tài khoản |
+| POST   | `/admin`  | `{ email }` — tạo admin hoặc đặt lại mật khẩu admin, trả mật khẩu tạm một lần                  |

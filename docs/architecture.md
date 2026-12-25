@@ -5,12 +5,15 @@ Tài liệu này ghi lại kiến trúc và các quyết định đã được d
 ## Tổng quan
 
 ```text
-Browser ──► Frontend (React SPA)  ─┐   cùng domain; production: backend phục vụ luôn SPA đã build
-                                   ├─► Backend (Express 5 + TypeScript) ──► PostgreSQL
-Dev: Vite proxy /api → :4000      ─┘         ├─► StorageProvider (Local, S3-compatible sau này)
-                                             ├─► EmailProvider   (Console | SMTP)
-                                             └─► SmsProvider     (Console | chưa chọn)
+Browser ──► Worker (backend/src/worker) ──┬─► giao diện React đã build (static assets)
+                                          └─► /api: Durable Object chạy Express 5 + SQLite
+                                                     ├─► StorageProvider (ảnh, lưu trong SQLite)
+Dev: Vite :5173 proxy /api → wrangler dev :4000      ├─► ImageCodec      (Cloudflare Images)
+                                                     ├─► EmailProvider   (Console | SMTP)
+                                                     └─► SmsProvider     (Console | chưa chọn)
 ```
+
+> Các mục Milestone bên dưới ghi lại lịch sử. Chỗ nào nói tới PostgreSQL, sharp, Docker hoặc ổ đĩa thì mục [Chuyển sang Cloudflare](#chuyển-sang-cloudflare) thay thế.
 
 - **Monorepo npm workspaces**: `shared` (enum + zod schema dùng chung), `backend`, `frontend`.
 - **Cùng origin**: frontend và API phục vụ trên cùng domain. Nhờ vậy cookie dùng được `SameSite=Strict` và không cần CORS cho trình duyệt. Ở môi trường dev, Vite proxy `/api` để tái hiện điều này.
@@ -19,7 +22,7 @@ Dev: Vite proxy /api → :4000      ─┘         ├─► StorageProvider (Lo
 
 | #   | Quyết định                                                                                                                                         | Lý do                                                 |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Q1  | PostgreSQL chạy local qua Docker (`docker-compose.yml` chỉ có DB). Có thể cài native thay thế.                                                     | Máy dev đã có Docker. DB test tách biệt dễ dàng.      |
+| Q1  | _(Đã thay bằng SQLite trong Durable Object.)_ PostgreSQL chạy local qua Docker.                                                                    | Máy dev đã có Docker. DB test tách biệt dễ dàng.      |
 | Q2  | Drizzle ORM + drizzle-kit (migration SQL).                                                                                                         | Nhẹ, type-safe, gần SQL, hỗ trợ partial unique index. |
 | Q3  | Mật khẩu mặc định **tự sinh ngẫu nhiên** cho từng khách, hiển thị cho admin đúng một lần (admin có thể tự nhập). Bắt buộc đổi ở lần đăng nhập đầu. | Tránh mật khẩu chung dễ đoán.                         |
 | Q4  | Tài khoản khách cần **ít nhất một** trong email / SĐT. SĐT: số Việt Nam, lưu dạng E.164 `+84…`.                                                    | Người khuyết tật / người già có thể không có email.   |
@@ -31,7 +34,7 @@ Dev: Vite proxy /api → :4000      ─┘         ├─► StorageProvider (Lo
 - Trường bắt buộc: họ tên, ngày sinh, giới tính, SĐT gia đình.
 - Tuổi luôn tính từ ngày sinh theo múi giờ `Asia/Ho_Chi_Minh`, không lưu trong DB.
 - Không có hard-delete: `PATCH /api/admin/users/:id/status` thay cho `DELETE`.
-- Admin quên mật khẩu: reset bằng CLI script (không qua SMS, tránh SIM-swap).
+- Admin quên mật khẩu: reset bằng `npm run setup -- admin` (không qua SMS, tránh SIM-swap).
 
 ## Rủi ro và biện pháp
 
@@ -207,6 +210,19 @@ Chỉ thay đổi frontend: không đổi API, database hay dữ liệu công kh
 - **Dọn dẹp tự động** (mỗi 6 giờ + lúc khởi động): xóa refresh token đã hết hạn hoặc thu hồi quá 30 ngày, OTP cũ hơn 1 ngày — bảng không phình mãi và không giữ dữ liệu phiên lâu hơn cần thiết.
 - **Cấu hình fail-closed**: ngoài các kiểm tra từ M8/M10, production từ chối secret mẫu `CHANGE-…`, hai secret trùng nhau, mật khẩu DB mẫu.
 - **Triển khai tham khảo**: `deploy/compose.yml` (app + PostgreSQL, DB không mở cổng, app chỉ nghe `127.0.0.1`, log xoay vòng), `deploy/nginx.conf` (TLS), `deploy/backup.sh`. Đã chạy thử toàn bộ ở chế độ production thật: hơn 40 kiểm tra hộp đen, trình duyệt thật, dừng/khởi động lại giữ dữ liệu, sao lưu → khôi phục. Chi tiết: [deployment.md](deployment.md), [operations.md](operations.md).
+
+## Chuyển sang Cloudflare
+
+Chủ dự án chọn chạy toàn bộ trên Cloudflare, để không phụ thuộc laptop hay máy chủ riêng. Cách cài đặt: [cloudflare.md](cloudflare.md).
+
+- **Một Durable Object SQLite thay cho PostgreSQL.** D1 không có transaction tương tác, trong khi xoay vòng phiên, tạo lại QR và OTP đều cần đọc rồi ghi trong một transaction. Durable Object có transaction đồng bộ: callback của `inTransaction` chạy trọn vẹn, không request nào chen vào, nên không cần khóa dòng (`FOR UPDATE`).
+- **Express giữ nguyên**, chạy qua `handleAsNodeRequest`. Worker phía trước phục vụ giao diện, đặt header bảo mật và ghi đè `X-Forwarded-For` bằng IP mà Cloudflare thấy.
+- **Durable Object bị dừng khi rảnh** (khoảng 10 giây) rồi khởi động lại, có thể trong cùng isolate. `startApi` vì vậy đóng server cũ và dùng khóa mới mỗi lần; `e2e/tests/idle-restart.spec.ts` kiểm tra tình huống này.
+- **Khác biệt của SQLite**: enum thành `CHECK … IN`, thời gian lưu bằng mili giây UTC, tìm tên không dấu qua cột `full_name_search` (ghi bằng `profileName()`), tìm kiếm dùng `instr` vì Cloudflare giới hạn mẫu `LIKE` 50 byte. Danh sách mục bị ẩn được kiểm tra bằng zod, DB chỉ đảm bảo đó là mảng JSON.
+- **Argon2id chạy bằng WebAssembly**, cùng tham số và định dạng, nên hash cũ vẫn dùng được.
+- **Ảnh** nằm trong bảng `stored_objects` (đã nén còn vài chục KB).
+- **Log** là JSON qua `utils/logger.ts`; `pino-http` không chạy trên Workers.
+- **Migration** ở `backend/drizzle`, tự chạy khi khởi động. `backend/migrations` là lịch sử PostgreSQL.
 
 ## Database (dự kiến, chi tiết ở Milestone 2)
 

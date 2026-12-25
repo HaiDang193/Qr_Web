@@ -5,7 +5,7 @@ import {
   type HideableField,
   type PublicQrResult,
 } from '@qrcare/shared';
-import { storage, type StoredObject } from '../providers/storage/index.js';
+import { storage, type StoredObject } from '../providers/storage.js';
 import { findPublicProfileByToken } from '../repositories/public.repository.js';
 import { recordScanEvent } from '../repositories/scan.repository.js';
 import { AppError } from '../utils/app-error.js';

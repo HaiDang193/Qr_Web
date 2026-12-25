@@ -23,7 +23,7 @@ export type AuditAction =
  * changed field *names* or status transitions — never the values themselves, credentials,
  * OTPs or QR tokens, so the audit log cannot become a second copy of personal data.
  */
-export async function recordAudit(
+export function recordAudit(
   entry: {
     actorUserId: string | null;
     action: AuditAction;
@@ -31,13 +31,16 @@ export async function recordAudit(
     metadata?: Record<string, string | number | boolean | string[] | null>;
   },
   dbx: DbExecutor = db,
-): Promise<void> {
-  await dbx.insert(auditLogs).values({
-    actorUserId: entry.actorUserId,
-    action: entry.action,
-    targetUserId: entry.targetUserId ?? null,
-    metadata: entry.metadata ?? null,
-  });
+): void {
+  dbx
+    .insert(auditLogs)
+    .values({
+      actorUserId: entry.actorUserId,
+      action: entry.action,
+      targetUserId: entry.targetUserId ?? null,
+      metadata: entry.metadata ?? null,
+    })
+    .run();
 }
 
 /** Names of the keys whose values differ between two snapshots. */
